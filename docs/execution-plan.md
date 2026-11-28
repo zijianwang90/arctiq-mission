@@ -128,7 +128,7 @@ Record each result, and any fallback, in the architecture notes.
 - [x] Run a query as the second user to confirm a `SELECT` denial is enforced. See [workspace evidence](architecture.md#free-edition-workspace-checks).
 - [x] Authenticate the local Databricks CLI with OAuth and verify workspace access. See [workspace evidence](architecture.md#free-edition-workspace-checks).
 - [x] Deploy and run a minimal serverless job from the local CLI. See [workspace evidence](architecture.md#free-edition-workspace-checks).
-- [ ] Deploy the bundle from GitHub Actions.
+- [x] Deploy the bundle from GitHub Actions with a non-admin service principal. See [workspace evidence](architecture.md#free-edition-workspace-checks).
 - [ ] Run a Lakeflow Declarative Pipeline with expectations on serverless compute.
 - [ ] Create a Genie space and call the Genie Conversation API.
 - [ ] Check job schedules, email notifications, and any compute quota that limits rehearsal.

@@ -14,7 +14,7 @@ The central data team has a ten-week backlog. Distribution manages warehouses, i
 
 ## Project status
 
-The Free Edition workspace passed the initial namespace and Finance permissions checks. A minimal serverless job has been deployed and run from the local CLI. Platform rebuild, domain workflows, CI deployment, and demo validation remain in the delivery plan. See the [workspace evidence](docs/architecture.md#free-edition-workspace-checks).
+The Free Edition workspace passed the initial namespace and Finance permissions checks. A minimal serverless job has been deployed and run from both the local CLI and GitHub Actions. Platform rebuild, domain workflows, and demo validation remain in the delivery plan. See the [workspace evidence](docs/architecture.md#free-edition-workspace-checks).
 
 ## Run the development deployment check
 
