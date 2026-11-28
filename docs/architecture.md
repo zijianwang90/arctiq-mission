@@ -25,6 +25,7 @@ Each domain ingests and cleans its own synthetic data. Finance joins its cleaned
 | The contract check is a required status check. | A ruleset on `main` requires it with no bypass. The repository is public so GitHub can enforce this on the free plan. |
 | Grants are reconciled, not only granted. | `reconcile_grants.py` compares `SHOW GRANTS` with `grants.yaml`, revokes extras, and grants missing privileges. A repeat run that reports zero changes shows the permissions are deterministic. |
 | Each domain deploys as its own service principal. | Distribution's identity cannot alter Finance objects, and the reverse. The existing CI principal becomes the platform deployer. Groups, memberships, and principals are created by a version-controlled administrator script because SQL and bundles cannot create them. |
+| The demo reproduces the incident on a legacy baseline in the same workspace. | `kestrel_legacy.shared_db` is a single schema both teams write to. A rename with schema evolution leaves the old column `NULL`, so the report runs without error but understates freight. Using the same workspace and data as the new platform shows the fix is design, not technology. A second cloud was considered and rejected: it adds cost and setup without testing anything in the brief. |
 | Catalog names come from a bundle variable. | `catalog_prefix` separates `dev` and `ci` objects. Development mode prefixes job and pipeline names only. |
 
 ## Data model decisions

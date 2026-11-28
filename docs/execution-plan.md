@@ -23,6 +23,7 @@ The brief favours a small, well-designed platform over a large one. The scope be
 - Finance: `customers`, `products`, `order_lines`, and the `gold.month_end_margin` report.
 - Five defect types across both domains (see below), quarantine tables, and reference answers.
 - Grant reconciliation, the contract gate as a required check, and a Genie evaluation set.
+- A legacy baseline that reproduces the incident before the new platform prevents it.
 
 **Stretch or recommendation only**
 
@@ -115,6 +116,23 @@ With the default seed, the 56,337 true shipment lines become 59,187 raw events, 
 
 **Reference answers** (`reference/month_end_margin.csv` by month, region, and category, and `reference/monthly_totals.csv`) are computed from the ground truth. That path shares the business rules with the pipelines but not their code, so it checks both the report and the Genie answers. It cannot catch a misunderstanding of the rules themselves; the rules are reviewed separately.
 
+### Legacy baseline: reproducing the incident
+
+The demo opens with Kestrel's current setup and reproduces the incident, then replays the same change on the new platform. Both run in the same Databricks workspace on the same generated data, so the contrast shows a difference in design, not in technology.
+
+| Object | Legacy behaviour |
+| --- | --- |
+| `kestrel_legacy.shared_db` | One schema that both teams write to. Both groups have full privileges on it. |
+| `shipments` | Distribution appends daily loads directly, with schema evolution enabled. There is no interface layer. |
+| `order_lines`, `products` | Loaded by Finance into the same schema. |
+| `month_end_report` | Finance's report query reads `shipments` directly and sums `freight_cost`. |
+
+**The incident.** From a cutover date, Distribution's loader writes `freight_cost_usd` instead of `freight_cost`. Schema evolution adds the new column, the old column is `NULL` for every new row, and `SUM(freight_cost)` ignores `NULL` values. The report keeps running without an error, but freight after the cutover is missing and gross margin is overstated. With a December 1 cutover, December freight of 98,357.68 USD disappears from the report. The page shows the legacy report next to the reference answer so the gap is visible, and explains why no alert fired: nothing failed.
+
+A rename that made the report fail would be noticed the same day. The silent version matches the brief's nine days and is the more realistic failure for an appending loader with schema evolution. **Verify** that `COPY INTO` with `mergeSchema` on Free Edition produces this behaviour.
+
+The legacy objects are built by `src/legacy/` from the generator output, with `scripts/legacy_reset.sh` to restore the baseline and `scripts/legacy_rename.sh` to apply the cutover. They are demo scaffolding, not part of the platform, and the platform never reads them.
+
 ### Preventing the incident
 
 The incident had three failures: a breaking change shipped, nothing checked it against consumers, and nobody was alerted. The prototype covers the first two and presents the third as a recommendation.
@@ -163,6 +181,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 0 | Free Edition spike, GitHub repository, data model and business rules | Open checklist items below | Mostly done |
 | 1 | Generator with seed, defect records, checksums, and reference answers | Same seed gives identical files; tests pass | Done |
 | 2 | `catalog_prefix` variable, catalog, schema, and volume SQL, `scripts/rebuild.sh` with upload, run as the administrator on `dev` | `read_files` reads the raw volumes; a repeat run succeeds | Next |
+| 2a | Legacy baseline: `kestrel_legacy.shared_db`, reset and rename scripts, legacy report query | Baseline report equals the reference answers; after the rename it runs without error and understates freight by the expected amount | |
 | 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals truth; quarantine equals the defect records | |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | |
 | 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | |
@@ -201,6 +220,24 @@ Done so far: two custom catalogs (via SQL), schema, and volume; Finance test use
 
 The presentation is a web page that tells the story and runs the demo in the same place. It is built in step 8 on top of the scripts, not instead of them.
 
+### Storyline: one timeline, two systems
+
+The page follows Kestrel's calendar. A clock advances through the business days and the month-end report is checked against the reference answer at each stop. Slides sit between the acts and explain what was built and why.
+
+| Act | Timeline | What the page shows |
+| --- | --- | --- |
+| 1. Before | January to November 2025 on the legacy baseline | Daily loads into the shared schema. Each month-end report matches the reference answer. |
+| 2. Incident | December 1 to 10 | Distribution renames the freight column on December 1. The report keeps running without an error while the gap to the reference grows each day. On December 10, a carrier invoice reconciliation exposes it: nine days unnoticed. |
+| Slides | | The problem, the ownership model, the architecture, the data model, and the decision behind each control. |
+| 3. Migration | Back to November 30 | Rebuild the new platform from the repository and load the same history. Show ownership, the shared interface, the permission denial, and a cleaning outcome. |
+| 4. Same change, new system | December 1 to 31 | The same rename arrives as a pull request and the required check blocks it. A compatible internal rename merges. The report matches the reference answer every day, and the December close is correct. |
+| 5. Questions | December close | A Finance user asks Genie about the month and the page compares each answer with the reference. |
+| Slides | | Where AI helped and where it did not, limits of Free Edition, and recommendations. |
+
+Raw shipment events are uploaded as one file per arrival day, so advancing the clock means uploading the files up to that date and running the pipeline once. A jump of many days costs one pipeline run, not one per day. Each stop records the report and the reference figures for the page.
+
+### Page mechanics
+
 - **Local backend.** A small server in `web/` calls the existing scripts and CLIs with the operator's local Databricks profile and `gh` login. Credentials never reach the browser. If the page fails, the same scripts run the demo from a terminal.
 - **Two modes per step.** Fast steps (contract check, a query, a Genie question) run live. Slow steps (rebuild, pipeline runs) show the saved output from the rehearsal, which is also the fallback for network or quota problems.
 - **Links to the real systems.** Every result links to the Databricks job or pipeline run, the GitHub pull request, or the Actions run, so reviewers can see the evidence outside the page.
@@ -211,7 +248,7 @@ The presentation is a web page that tells the story and runs the demo in the sam
 
 ## Presentation outline
 
-1. Kestrel's problem: backlog, ownership, the nine-day incident.
+1. Kestrel's problem: backlog, ownership, the nine-day incident, reproduced live on the legacy baseline.
 2. Architecture: central platform versus domain ownership, identities, the sharing boundary, and the catalog layout.
 3. Data model and business rules, including the calls made where the brief was ambiguous.
 4. Live demo from the interactive page, following the [demo runbook](demo-runbook.md).
