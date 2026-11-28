@@ -1,0 +1,25 @@
+bundle:
+  name: kestrel
+
+sync:
+  exclude:
+    - .github/**
+    - docs/**
+    - AGENTS.md
+    - README.md
+
+resources:
+  jobs:
+    deployment_check:
+      name: Kestrel deployment check
+      tasks:
+        - task_key: verify_spark_sql
+          notebook_task:
+            notebook_path: ./src/platform/deployment_check.py
+
+targets:
+  dev:
+    default: true
+    mode: development
+  ci:
+    mode: development

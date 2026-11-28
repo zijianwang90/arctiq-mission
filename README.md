@@ -1,0 +1,45 @@
+# Kestrel Group Self-Service Data Platform
+
+This project is an Arctiq Mission prototype for Kestrel Group, a fictional industrial supplies company. It uses Databricks Free Edition to demonstrate how business units can own their data products while a central team provides the platform and shared standards.
+
+The central data team has a ten-week backlog. Distribution manages warehouses, inventory, and shipments. Finance reports revenue, costs, and margin and depends on part of Distribution's data. A Distribution column rename broke the Finance month-end report and went unnoticed for nine days. The prototype must demonstrate how that change would be caught before it affects the report.
+
+## What the prototype must demonstrate
+
+- Rebuild the platform, data structures, and permissions deterministically from version-controlled assets.
+- Give the two business units independent ownership. Finance consumes only the Distribution data that Distribution explicitly shares.
+- Model the two domains and generate reproducible synthetic data with defects that require cleaning.
+- Version, test, and deploy the transformations. Demonstrate the effect of a breaking change on the release workflow and the Finance report.
+- Let a Finance user ask business questions in plain English using Genie or another AI tool, and verify the answers against known results.
+
+## Project status
+
+The Free Edition workspace passed the initial namespace and Finance permissions checks. A minimal serverless job has been deployed and run from the local CLI. Platform rebuild, domain workflows, CI deployment, and demo validation remain in the delivery plan. See the [workspace evidence](docs/architecture.md#free-edition-workspace-checks).
+
+## Run the development deployment check
+
+From the project root, use a Databricks CLI OAuth profile for your target workspace. The commands below use the local `arctiq-free` profile. The `dev` target deploys to the authenticated user's workspace folder. The job runs `SELECT 1` on serverless compute and returns `Spark SQL returned the expected value: 1`.
+
+```sh
+databricks bundle validate --profile arctiq-free --target dev
+databricks bundle deploy --profile arctiq-free --target dev
+databricks bundle run --profile arctiq-free --target dev deployment_check
+```
+
+## Run the deployment check from GitHub Actions
+
+Dispatch the workflow on `main` with `gh workflow run databricks-deploy.yml --ref main`. It deploys the `ci` target into the Databricks service principal's workspace folder and runs the same serverless job. The workflow reads `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` from GitHub repository variables and `DATABRICKS_CLIENT_SECRET` from an encrypted repository secret. The deployment identity is a dedicated non-admin service principal.
+
+## Project documents
+
+| Document | Contents |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Collaboration rules and handoff format |
+| [Architecture](docs/architecture.md) | Proposed ownership, data flow, and release checks |
+| [Delivery plan](docs/delivery-plan.md) | Work packages, dependencies, and acceptance evidence |
+| [Execution plan](docs/execution-plan.md) | Proposed tools, data model, schedule, and fallbacks |
+| [Demo runbook](docs/demo-runbook.md) | Presentation sequence and evidence to prepare |
+
+## Delivery
+
+The Mission brief allows one week. Share the GitHub repository link before the presentation. The presentation covers the challenge, architecture and data model, design decisions, a working demo, where AI helped or did not help, and recommendations. Include the diagrams and artifacts used in the presentation.
