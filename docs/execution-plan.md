@@ -21,7 +21,7 @@ The brief favours a small, well-designed platform over a large one. The scope be
 
 - Distribution: `warehouses` and `shipments`, published through `shared.shipments_v1`.
 - Finance: `customers`, `products`, `order_lines`, and the `gold.month_end_margin` report.
-- Four defect types (see below), quarantine tables, and reference answers.
+- Five defect types across both domains (see below), quarantine tables, and reference answers.
 - Grant reconciliation, the contract gate as a required check, and a Genie evaluation set.
 
 **Stretch or recommendation only**
@@ -90,22 +90,30 @@ Volume: 12 months, 200 SKUs, 500 customers, about 50,000 order lines.
 
 ### Synthetic data and defects
 
-A Python generator (`src/generator/`) reads `config.yaml` (seed, date range, volumes, defect rates) and writes files locally. The rebuild uploads them to each domain's `raw` volume. It runs locally and in CI, so it can be unit-tested without Databricks.
+**Status: implemented.** The generator (`src/generator/`) reads `config.toml` (seed, date range, volumes, defect rates) and writes files to `data/generated/`. The rebuild uploads them to each domain's `raw` volume. It runs locally and in CI, so it is tested without Databricks.
 
-**Determinism.** Dependencies are pinned, randomness comes only from `numpy.random.default_rng(seed)`, and the generator writes a SHA-256 hash for each output file into the manifest. A test regenerates the data and compares the hashes.
+```sh
+uv run kestrel-generate     # writes data/generated/ in about one second
+uv run pytest               # 15 tests
+```
+
+**Determinism.** The generator uses only the Python standard library. All randomness is built on `random.Random(seed).random()`, the one sequence Python guarantees across versions; `randint`, `choice`, and `shuffle` are not guaranteed, and NumPy's streams can change between releases. Amounts are integer cents and the code avoids `pow`, `exp`, and other platform math functions. Ground truth and defects draw from separate streams, so changing a defect rate does not change the truth or the reference answers. The manifest records a SHA-256 checksum for every file, and a test compares them with the committed `src/generator/expected_checksums.json`. The checksums matched on Python 3.11, 3.12, and 3.13.
 
 **Ground truth and defects.** The generator first builds clean ground truth, then derives the raw files from it. Every defect is either recoverable, so cleaning must reproduce the true row, or an extra row that is not part of the truth, so cleaning must quarantine it. That keeps the report and the reference answers reconcilable to the cent.
 
-| Defect | Kind | Cleaning outcome |
-| --- | --- | --- |
-| Replayed shipment events (exact and late duplicates) | Extra rows | Keep one row per `shipment_line_id`, latest by event time |
-| Mixed date formats | Recoverable | Parse to UTC dates |
-| Freight as strings like `"$1,234.50"` | Recoverable | Cast to decimal |
-| Zero or negative quantities | Extra rows | Quarantine with a reason |
+| Domain | Defect | Kind | Cleaning outcome |
+| --- | --- | --- | --- |
+| Distribution | Replayed shipment events: exact copies, and stale earlier versions with the wrong quantity and freight | Extra rows | Keep one event per `shipment_line_id`, latest by `event_time` |
+| Distribution | `ship_date` as `MM/DD/YYYY`, or as a local timestamp with an offset such as `2024-12-31T21:09:00-07:00` | Recoverable | Parse; convert timestamps to UTC before taking the date. Reading the local date gives the wrong day and, on the first of a month, the wrong month. |
+| Distribution | Freight as strings like `"$1,234.50"` | Recoverable | Strip symbols and cast to decimal |
+| Distribution | Extra events with zero or negative quantity | Extra rows | Quarantine with reason `non_positive_quantity` |
+| Finance | Order-line SKU in lower case or padded with spaces | Recoverable | Trim and upper-case |
 
-The defect manifest lists each injected row. Tests assert that the quarantine table contains exactly the manifest's extra rows and that the cleaned tables equal the ground truth.
+Deduplication runs before the quantity rule. `data/generated/defects.csv` lists every injected defect with its raw value, expected value, and expected outcome. `tests/generator/cleaning_spec.py` implements the cleaning rules in Python, and the tests prove that they reproduce the ground truth exactly and quarantine exactly the listed rows. The pipelines must match that specification.
 
-**Reference answers** (monthly revenue, COGS, freight, margin by region and category) are computed from the ground truth in pandas. That path shares the business rules with the pipelines but not their code, so it checks both the report and the Genie answers. It cannot catch a misunderstanding of the rules themselves; the rules are reviewed separately.
+With the default seed, the 56,337 true shipment lines become 59,187 raw events, and 11,553 defects are recorded. Annual revenue is 56,879,101.56 USD and gross margin 21,686,529.63 USD. Margin ranges from 23.6% for Power Tools to 45.6% for Fasteners.
+
+**Reference answers** (`reference/month_end_margin.csv` by month, region, and category, and `reference/monthly_totals.csv`) are computed from the ground truth. That path shares the business rules with the pipelines but not their code, so it checks both the report and the Genie answers. It cannot catch a misunderstanding of the rules themselves; the rules are reviewed separately.
 
 ### Preventing the incident
 
@@ -134,7 +142,7 @@ The demo shows two pull requests: a compatible internal rename that passes and m
 databricks.yml                 bundle definition, targets, catalog_prefix variable
 resources/                     jobs and pipelines
 src/platform/                  schema and volume SQL, grants.yaml
-src/generator/                 synthetic data generator and config.yaml
+src/generator/                 synthetic data generator, config.toml, expected checksums
 src/distribution/              pipeline SQL and shared view SQL
 src/finance/                   pipeline SQL and report SQL
 contracts/                     data contracts
@@ -148,15 +156,21 @@ docs/                          architecture, plans, runbook, AI log, diagrams
 
 Day 1 is largely complete. See the [workspace evidence](architecture.md#free-edition-workspace-checks).
 
-| Day | Work | Exit criterion |
-| --- | --- | --- |
-| 1 | Free Edition spike. GitHub repository. Data model and business rules. | Done except the open checklist items below |
-| 2 | Finish the spike items. `bootstrap_admin.sh`, platform SQL, `grants.yaml`, `reconcile_grants.py`, `catalog_prefix` variable. Generator with seed, manifest, hashes, and reference answers. Start `docs/ai-log.md`. | Rebuild from a clean target; a second run reports zero changes; generator tests pass locally |
-| 3 | Distribution pipeline (raw to silver), publish job, Finance pipeline (raw to silver to gold), quarantine tables. | Report totals equal the reference answers; quarantine matches the manifest |
-| 4 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`. Two rename pull requests. | Breaking rename fails and cannot merge; compatible rename merges; report unchanged |
-| 5 | Genie space, instructions, trusted queries, evaluation set and runner. | Evaluation results recorded, including failures |
-| 6 | Clean rebuild twice, permission checks as the Finance test user, diagrams, slides, runbook commands. | Demo runbook filled with real commands and outputs |
-| 7 | Full rehearsal, fixes, evidence. Confirm the GitHub link with the reviewers. | Rehearsal evidence recorded |
+The data path comes first because the contract gate, the report, and Genie all depend on it. Identities and final permissions come later: grants target groups and ownership is a variable, so moving objects to service principals later is a single `ALTER ... OWNER TO` per object.
+
+| Step | Work | Exit criterion | Status |
+| --- | --- | --- | --- |
+| 0 | Free Edition spike, GitHub repository, data model and business rules | Open checklist items below | Mostly done |
+| 1 | Generator with seed, defect records, checksums, and reference answers | Same seed gives identical files; tests pass | Done |
+| 2 | `catalog_prefix` variable, catalog, schema, and volume SQL, `scripts/rebuild.sh` with upload, run as the administrator on `dev` | `read_files` reads the raw volumes; a repeat run succeeds | Next |
+| 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals truth; quarantine equals the defect records | |
+| 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | |
+| 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | |
+| 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | |
+| 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | |
+| 8 | Clean rebuild twice, diagrams, interactive presentation, rehearsal | Every runbook step has a real command and output | |
+
+The append-only rule in `check_contract.py` is pure logic and can be written and tested locally during steps 3 and 4. Step 7 has no dependency on steps 3 to 6 and can move earlier if useful. Record each step's commands and results as it completes.
 
 ### Remaining spike checklist
 
@@ -183,11 +197,23 @@ Done so far: two custom catalogs (via SQL), schema, and volume; Finance test use
 | CI client secret expires on December 12, 2026 at 03:03 UTC | Rotate before the presentation if it falls after that date. |
 | Time overrun | Keep the rebuild, permissions, gate failure, and one verified Genie answer. Cut the remaining evaluation questions and the compatible-rename pull request first. |
 
+## Interactive presentation
+
+The presentation is a web page that tells the story and runs the demo in the same place. It is built in step 8 on top of the scripts, not instead of them.
+
+- **Local backend.** A small server in `web/` calls the existing scripts and CLIs with the operator's local Databricks profile and `gh` login. Credentials never reach the browser. If the page fails, the same scripts run the demo from a terminal.
+- **Two modes per step.** Fast steps (contract check, a query, a Genie question) run live. Slow steps (rebuild, pipeline runs) show the saved output from the rehearsal, which is also the fallback for network or quota problems.
+- **Links to the real systems.** Every result links to the Databricks job or pipeline run, the GitHub pull request, or the Actions run, so reviewers can see the evidence outside the page.
+- **Correct identity.** The permission denial runs as the Finance test user or the Finance service principal, never as the administrator.
+- **Read-only copy.** After the presentation, a static evidence-only version without credentials or controls can be published for reviewers.
+
+**Convention from step 1 onward:** every script writes a machine-readable result (time, commit, key figures, links) next to its human-readable output. The generator's `manifest.json` is the first example. The page reads these files rather than parsing terminal output.
+
 ## Presentation outline
 
 1. Kestrel's problem: backlog, ownership, the nine-day incident.
 2. Architecture: central platform versus domain ownership, identities, the sharing boundary, and the catalog layout.
 3. Data model and business rules, including the calls made where the brief was ambiguous.
-4. Live demo following the [demo runbook](demo-runbook.md).
+4. Live demo from the interactive page, following the [demo runbook](demo-runbook.md).
 5. Where AI helped and where it did not, drawn from `docs/ai-log.md` and the Genie evaluation.
 6. Recommendations for a full workspace: account-level groups through SCIM, GitHub OIDC federation instead of client secrets, `CODEOWNERS` across teams, `shipments_v2`-style versioning, scheduled freshness and report checks with alerts, lineage in system tables for impact analysis, Lakehouse Monitoring, and Delta Sharing across workspaces.

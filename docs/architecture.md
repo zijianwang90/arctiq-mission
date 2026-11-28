@@ -39,8 +39,8 @@ These close the business-rule question that was open in the initial design.
 | Revenue | `qty_shipped × unit_price`, recognised at shipment | Simple and testable. |
 | Cost | `qty_shipped × standard_unit_cost` plus freight | No other allocation. |
 | Month-end cutoff | `ship_date` in UTC; single currency (USD) | Removes time-zone and currency ambiguity. |
-| Defects | Each defect is either recoverable or an extra row outside the ground truth | Cleaning can then reproduce the ground truth exactly, and the report reconciles with the reference answers to the cent. |
-| Determinism | Pinned dependencies, `numpy.random.default_rng(seed)`, and per-file SHA-256 hashes in the manifest | The same seed must produce identical files on any machine. |
+| Defects | Five types: replayed and stale shipment events, mixed ship-date formats including offset timestamps, freight as currency strings, and non-positive quantities in Distribution; badly formatted SKUs in Finance. Each is either recoverable or an extra row outside the ground truth | Cleaning can then reproduce the ground truth exactly, and the report reconciles with the reference answers to the cent. |
+| Determinism | Standard library only, randomness built on `random.Random(seed).random()`, integer cents, separate streams for truth and defects, and per-file SHA-256 checksums compared with a committed expectation | `random()` is the only sequence Python guarantees across versions. Checksums matched on Python 3.11, 3.12, and 3.13. |
 | Scope | No inventory snapshots, no `shipments_v2`, no scheduled freshness job | Finance does not need inventory; versioning and alerting are presented as recommendations. |
 
 ## Free Edition workspace checks

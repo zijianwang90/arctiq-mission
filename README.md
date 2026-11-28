@@ -16,6 +16,17 @@ The central data team has a ten-week backlog. Distribution manages warehouses, i
 
 The Free Edition workspace passed the initial namespace and Finance permissions checks. A minimal serverless job has been deployed and run from both the local CLI and GitHub Actions. The data model, business rules, and release controls are decided in the [architecture notes](docs/architecture.md). Platform rebuild, domain workflows, and demo validation remain in the delivery plan. See the [workspace evidence](docs/architecture.md#free-edition-workspace-checks).
 
+## Generate the synthetic data
+
+Requires [uv](https://docs.astral.sh/uv/). The generator uses only the Python standard library.
+
+```sh
+uv run kestrel-generate   # writes data/generated/
+uv run pytest             # determinism, cleaning, and reference-answer tests
+```
+
+The output contains raw files for each domain, the clean ground truth, a record of every injected defect, reference answers for the month-end report, and `manifest.json` with checksums. Settings and the seed are in [src/generator/config.toml](src/generator/config.toml).
+
 ## Run the development deployment check
 
 From the project root, use a Databricks CLI OAuth profile for your target workspace. The commands below use the local `arctiq-free` profile. The `dev` target deploys to the authenticated user's workspace folder. The job runs `SELECT 1` on serverless compute and returns `Spark SQL returned the expected value: 1`.

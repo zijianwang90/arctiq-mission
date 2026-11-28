@@ -1,0 +1,12 @@
+{
+  "raw/distribution/warehouses.csv": "d236428b78bd49d5b869f46d633b4f6fc3609e436430a5210331181b6eaf9496",
+  "raw/distribution/shipments.jsonl": "6d2a98d23e2d1160e77677e31320cffdb928f3e6c7190c43cb2c717cbb054aef",
+  "raw/finance/customers.csv": "3e87ef5144d4d0bb484662781259407c047c03e332c349a907716be851a30e31",
+  "raw/finance/products.csv": "eea687f5da8a8b0b381a7e057a87a359e20ce15ff4b8043e54c830f68d89def2",
+  "raw/finance/order_lines.csv": "d86ad3fc772f3b84452d3dfd86ee23d3fb3350e6e25d135eeceaea508e1ff6ab",
+  "truth/shipments.csv": "899393e1e84a0870da6160986a8bb84b75096568483c6c2a79dac464a7e16291",
+  "truth/order_lines.csv": "2cfc81a99c3a6158c87ae49df9208d6f845f1a095372ca6d2ebc2d33de0bb07d",
+  "defects.csv": "6bb124f00ecc7bc9e9387e8161d90de84a42095b43011024e6e8b55c6e91df6d",
+  "reference/month_end_margin.csv": "ef6e454cafb2536beb8148b823ea8bf4899d62bb7d1c3aa0eefb2f78cb1bcfe1",
+  "reference/monthly_totals.csv": "a5cb0750e426e051c5c6ad429c077ebaa068efaa9e81247ae9c1c97760ade576"
+}

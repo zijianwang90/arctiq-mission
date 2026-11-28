@@ -1,0 +1,28 @@
+# Synthetic data settings for the Kestrel prototype.
+# The same seed and settings always produce byte-identical files.
+# Changing a defect rate never changes the ground truth, because truth and
+# defects draw from separate random streams.
+
+seed = 20251231
+start_date = "2025-01-01"   # first order date
+end_date = "2025-12-31"     # last ship date; orders stop seven days earlier
+
+[volumes]
+customers = 500
+skus = 200
+order_lines = 50000
+
+[shape]
+unshipped_rate = 0.01   # order lines still on back order at year end
+split_rate = 0.15       # order lines shipped in two parts
+
+[defects]
+# Distribution: shipments.jsonl
+shipment_exact_replay = 0.02       # identical event delivered twice
+shipment_stale_version = 0.02      # earlier event with wrong quantity and freight
+ship_date_us_format = 0.05         # MM/DD/YYYY
+ship_date_offset_timestamp = 0.03  # local timestamp whose UTC date is the ship date
+freight_currency_string = 0.05     # "$1,234.50" instead of a number
+invalid_quantity_rows = 0.01       # extra events with zero or negative quantity
+# Finance: order_lines.csv
+order_line_sku_formatting = 0.03   # lower case or padded SKU
