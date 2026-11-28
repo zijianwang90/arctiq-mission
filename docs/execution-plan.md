@@ -70,7 +70,7 @@ Per-domain service principals make domain ownership real rather than nominal: Di
 
 Grants: the Finance deployer, `finance_engineers`, and `finance_analysts` get `USE CATALOG` on `kestrel_distribution` and `USE SCHEMA` plus `SELECT` on `shared` only. The Finance deployer also gets read access to `shared_candidate` so the gate can run the Finance query. `finance_analysts` get `SELECT` on `kestrel_finance.gold` only. Nobody outside Distribution receives privileges on `raw` or `silver`.
 
-**Verify first:** the workspace has one custom catalog so far. If a second catalog cannot be created, use one catalog with `distribution_*` and `finance_*` schemas and the same grant model.
+Free Edition allows several custom catalogs when they are created with SQL on default storage ([evidence](architecture.md#free-edition-workspace-checks)). The catalogs API without a storage root fails, so platform setup creates catalogs in SQL. **Verify** that the platform service principal can be granted `CREATE CATALOG`; otherwise `bootstrap_admin.sh` creates the catalogs and transfers ownership.
 
 ### Data model and business rules
 
@@ -162,7 +162,7 @@ Day 1 is largely complete. See the [workspace evidence](architecture.md#free-edi
 
 Record each result, and any fallback, in the architecture notes.
 
-- [ ] Create a second custom catalog. This decides the catalog layout, so do it first.
+- [ ] Grant `CREATE CATALOG` to the platform service principal and create a catalog as that principal.
 - [ ] Create workspace groups and add the Finance test user to `finance_analysts`.
 - [ ] Create two more service principals and transfer catalog ownership to one of them.
 - [ ] Save output for the Finance test user's successful read of a shared view.
@@ -170,13 +170,13 @@ Record each result, and any fallback, in the architecture notes.
 - [ ] Create a Genie space and call the Genie Conversation API.
 - [ ] Check compute quotas that could limit rehearsal.
 
-Done so far: custom catalog, schema, and volume; Finance test user denied on an internal schema; local CLI authentication; bundle deployment and serverless job from the CLI and from GitHub Actions as a non-admin service principal.
+Done so far: two custom catalogs (via SQL), schema, and volume; Finance test user denied on an internal schema; local CLI authentication; bundle deployment and serverless job from the CLI and from GitHub Actions as a non-admin service principal.
 
 ## Risks and fallbacks
 
 | Risk | Fallback |
 | --- | --- |
-| Only one custom catalog is allowed | One catalog with `distribution_*` and `finance_*` schemas, same grant model. |
+| The platform principal cannot create catalogs | The administrator script creates the catalogs and transfers ownership to the domain principals. |
 | Only one service principal is allowed | One deployer with domain ownership assigned to groups. Document that domain isolation then rests on group grants, not identities. |
 | Genie API unavailable | Record answers from the Genie UI in the same evaluation file. |
 | Serverless quota slows iteration | Keep data small; test the generator, contract check, and reference answers locally with pytest; save rehearsal outputs early. |
