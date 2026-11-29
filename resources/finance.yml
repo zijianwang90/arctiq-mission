@@ -1,0 +1,25 @@
+resources:
+  pipelines:
+    finance:
+      name: Kestrel Finance pipeline
+      catalog: ${var.catalog_prefix}kestrel_finance
+      schema: silver
+      serverless: true
+      configuration:
+        landing: /Volumes/${var.catalog_prefix}kestrel_finance/raw/landing
+        shipments_interface: ${var.catalog_prefix}kestrel_distribution.shared.shipments_v1
+      libraries:
+        - file:
+            path: ../src/finance/pipeline/margin.sql
+
+  jobs:
+    finance_refresh:
+      name: Kestrel Finance refresh
+      description: >-
+        Updates Finance's silver tables and the gold month-end margin report from
+        Finance's landing files and Distribution's published shipments_v1.
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.finance.id}
