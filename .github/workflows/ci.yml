@@ -32,3 +32,20 @@ jobs:
           persist-credentials: false
       - name: Run JavaScript tests
         run: node --test "tests/js/*.test.js"
+
+  contract:
+    name: contract compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install uv
+        run: pip install uv==0.8.22
+      - name: Published contracts are append-only
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: uv run --locked python scripts/check_contract.py compat --base "origin/$BASE_REF"
