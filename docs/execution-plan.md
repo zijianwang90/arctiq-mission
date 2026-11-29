@@ -62,11 +62,12 @@ Per-domain service principals make domain ownership real rather than nominal: Di
 
 | Catalog | Schema | Owner | Contents |
 | --- | --- | --- | --- |
-| `kestrel_distribution` | `raw` | Distribution deployer | Volume with generated files |
+| `kestrel_distribution` | `raw` | Distribution deployer | `landing` volume with delivered files, and `shipment_events`: every delivered event as text (bronze) |
 | | `silver` | Distribution deployer | Cleaned internal tables and quarantine |
 | | `shared` | Distribution deployer | Published interface views only (`shipments_v1`) |
 | | `shared_candidate` | Distribution deployer | Candidate views built by the contract gate |
-| `kestrel_finance` | `raw`, `silver` | Finance deployer | Finance inputs, cleaned tables, quarantine |
+| `kestrel_finance` | `raw` | Finance deployer | `landing` volume, and `order_lines`: every delivered order line as text (bronze) |
+| | `silver` | Finance deployer | Cleaned order lines, products, customers |
 | | `gold` | Finance deployer | Month-end margin report, the Genie surface |
 
 Grants: the Finance deployer, `finance_engineers`, and `finance_analysts` get `USE CATALOG` on `kestrel_distribution` and `USE SCHEMA` plus `SELECT` on `shared` only. The Finance deployer also gets read access to `shared_candidate` so the gate can run the Finance query. `finance_analysts` get `SELECT` on `kestrel_finance.gold` only. Nobody outside Distribution receives privileges on `raw` or `silver`.

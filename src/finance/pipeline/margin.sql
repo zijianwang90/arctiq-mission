@@ -3,9 +3,9 @@
 -- ${shipments_interface} are set in resources/finance.yml. Finance reads
 -- Distribution only through ${shipments_interface} (shared.shipments_v1).
 
--- Silver ---------------------------------------------------------------------
+-- Raw (bronze) ---------------------------------------------------------------
 
-CREATE OR REFRESH STREAMING TABLE order_lines_raw
+CREATE OR REFRESH STREAMING TABLE raw.order_lines
 COMMENT 'Order lines exactly as delivered, as text.'
 AS SELECT *, _metadata.file_name AS source_file
 FROM STREAM read_files(
@@ -15,6 +15,8 @@ FROM STREAM read_files(
   schema => 'order_line_id STRING, order_id STRING, customer_id STRING, order_date STRING,
              sku STRING, qty_ordered STRING, unit_price STRING'
 );
+
+-- Silver ---------------------------------------------------------------------
 
 -- Rule 5: normalise SKUs (trim and upper case).
 CREATE OR REFRESH MATERIALIZED VIEW order_lines (
@@ -31,7 +33,7 @@ AS SELECT
   upper(trim(sku)) AS sku,
   CAST(qty_ordered AS INT) AS qty_ordered,
   CAST(unit_price AS DECIMAL(12, 2)) AS unit_price
-FROM order_lines_raw;
+FROM raw.order_lines;
 
 CREATE OR REFRESH MATERIALIZED VIEW products
 COMMENT 'Product reference data with the standard unit cost used for COGS.'
