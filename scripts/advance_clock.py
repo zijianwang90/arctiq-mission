@@ -24,6 +24,10 @@ from datetime import date
 from workspace import ROOT, Workspace, add_common_arguments, write_evidence
 
 
+def evidence_name(system: str, through: date) -> str:
+    return f"clock-{system}-{through.isoformat()}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     add_common_arguments(parser)
@@ -45,7 +49,7 @@ def main() -> None:
         print(f"legacy {table}: {counts.get('num_inserted_rows', 0)} rows loaded")
     seconds = round(time.monotonic() - started)
     print(f"Finished in {seconds} seconds ({result['seconds']} inside the job): {result['run_url']}")
-    path = write_evidence(f"clock-{args.through.isoformat()}", ws,
+    path = write_evidence(evidence_name(args.system, args.through), ws,
                           {"seconds": seconds, **result})
     print(f"Evidence: {path.relative_to(ROOT)}")
 
