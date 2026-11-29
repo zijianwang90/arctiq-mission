@@ -1,0 +1,32 @@
+resources:
+  pipelines:
+    distribution:
+      name: Kestrel Distribution pipeline
+      catalog: ${var.catalog_prefix}kestrel_distribution
+      schema: silver
+      serverless: true
+      configuration:
+        landing: /Volumes/${var.catalog_prefix}kestrel_distribution/raw/landing
+      libraries:
+        - file:
+            path: ../src/distribution/pipeline/shipments.sql
+
+  jobs:
+    distribution_refresh:
+      name: Kestrel Distribution refresh
+      description: >-
+        Updates Distribution's silver tables from the landing files, then publishes
+        shared.shipments_v1. The contract gate will run between the two (step 5).
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.distribution.id}
+        - task_key: publish
+          depends_on:
+            - task_key: pipeline
+          notebook_task:
+            notebook_path: ../src/platform/run_sql.py
+            base_parameters:
+              sql_file: ${workspace.file_path}/src/distribution/shared/shipments_v1.sql
+              catalog_prefix: ${var.catalog_prefix}
