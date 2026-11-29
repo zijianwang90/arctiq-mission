@@ -2,6 +2,7 @@
 
 import { freightSeries, renderFreightChart } from "./chart.js";
 import { formatDate, formatSignedUsd, formatUsd } from "./format.js";
+import { modeLabel } from "./mode.js";
 import { ACTS, buildFrames } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,8 @@ async function loadHealth() {
   try {
     return await getJson("api/health");
   } catch {
-    return { read_only: true, target: "static copy" };
+    // A static copy has no API; its build record describes the snapshot.
+    return getJson("data/build.json").catch(() => undefined);
   }
 }
 
@@ -183,7 +185,7 @@ function renderStop(frame) {
         </div>
         <div class="card chart-card">
           <h2>December freight to date</h2>
-          <p class="legend"><span style="--swatch: var(--series-1)">Carrier invoices</span><span style="--swatch: var(--series-2)">Finance report</span></p>
+          <p class="legend"><span class="swatch-1">Carrier invoices</span><span class="swatch-2">Finance report</span></p>
           ${chart}
         </div>
       </div>
@@ -290,12 +292,11 @@ function setUpOperator() {
 // Start --------------------------------------------------------------------
 
 async function main() {
-  state.health = await loadHealth();
+  state.health = (await loadHealth()) ?? { read_only: true };
   const mode = $("mode");
-  mode.textContent = state.health.read_only
-    ? `Replay · ${state.health.target}`
-    : `Live · ${state.health.target}`;
-  mode.classList.toggle("live", !state.health.read_only);
+  const label = modeLabel(state.health);
+  mode.textContent = label.text;
+  mode.classList.toggle("live", label.live);
 
   state.frames = buildFrames(await loadTimeline());
   show(indexOfHash());
