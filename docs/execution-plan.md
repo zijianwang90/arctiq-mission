@@ -79,7 +79,7 @@ These rules are recorded as decisions in the [architecture notes](architecture.m
 
 - **Distribution owns** `warehouses` (5 rows, with `region`) and `shipments` (one row per shipment line).
 - **Finance owns** `customers`, `products` (SKU, category, standard unit cost), and `order_lines` (with `unit_price`).
-- **Shared interface `shipments_v1`**, one row per shipment line, key `shipment_line_id`: `order_line_id`, `sku`, `warehouse_id`, `region`, `ship_date`, `qty_shipped`, `freight_cost_usd`.
+- **Shared interface `shipments_v1`**, one row per shipment line, key `shipment_line_id`: `order_line_id`, `sku`, `warehouse_id`, `region`, `ship_date`, `qty_shipped`, `freight_cost`. The public freight column keeps the legacy name, so the new platform's demo replays exactly the rename that caused the incident (`freight_cost` to `freight_cost_usd`).
 - **Region** is the shipping warehouse's region, supplied by Distribution through the interface.
 - **Freight** is generated at shipment-line grain, so summing it after the join cannot double-count.
 - **Revenue** is recognised at shipment: `qty_shipped × unit_price`.
@@ -182,7 +182,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 1 | Generator with seed, defect records, checksums, and reference answers | Same seed gives identical files; tests pass | Done |
 | 2 | `catalog_prefix` variable, catalog, schema, and volume SQL, `deliver_sources` job, `scripts/rebuild.py`, `scripts/advance_clock.py`, `scripts/check_report.py`, run as the administrator on `dev` | Files land in the raw volumes; a repeat run changes nothing | Done on `dev` |
 | 2a | Legacy baseline: `kestrel_legacy.shared_db`, reset and rename scripts, legacy report query | Baseline report equals the reference answers; after the rename it runs without error and understates freight by the expected amount | Done on `dev` |
-| 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals truth; quarantine equals the defect records | |
+| 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals the cleaning specification; quarantine equals the injected invalid rows | Done on `dev` |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | |
 | 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | |
 | 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | |
@@ -200,7 +200,7 @@ Record each result, and any fallback, in the architecture notes.
 - [ ] Create workspace groups and add the Finance test user to `finance_analysts`.
 - [ ] Create two more service principals and transfer catalog ownership to one of them.
 - [ ] Save output for the Finance test user's successful read of a shared view.
-- [ ] Run a Lakeflow Declarative Pipeline with expectations on serverless compute.
+- [x] Run a Lakeflow Declarative Pipeline with expectations on serverless compute. See [workspace evidence](architecture.md#free-edition-workspace-checks).
 - [ ] Create a Genie space and call the Genie Conversation API.
 - [ ] Check compute quotas that could limit rehearsal.
 
@@ -246,7 +246,7 @@ Raw shipment events are uploaded as one file per arrival day, so advancing the c
 - **Two modes per step.** Fast steps (contract check, a query, a Genie question) run live. Slow steps (rebuild, pipeline runs) show the saved output from the rehearsal, which is also the fallback for network or quota problems.
 - **Links to the real systems.** Every result links to the Databricks job or pipeline run, the GitHub pull request, or the Actions run, so reviewers can see the evidence outside the page.
 - **Correct identity.** The permission denial runs as the Finance test user or the Finance service principal, never as the administrator.
-- **Read-only copy.** `scripts/export_static.py` builds a static copy with the recorded timeline and no API, for Azure Static Web Apps (Free plan). The page names the evidence commit and export date in its top bar. The export refuses evidence from an uncommitted tree and drops Databricks run links, which expose the workspace address and open only for its users.
+- **Read-only copy.** `scripts/export_static.py` builds a static copy with the recorded timeline and no API. It is not published for now: the demo runs from the operator's machine, and the copy is a fallback for review after the presentation. The page names the evidence commit and export date in its top bar. The export refuses evidence from an uncommitted tree and drops Databricks run links, which expose the workspace address and open only for its users. See the [hosting decision](architecture.md#initial-decisions).
 
 **Convention from step 1 onward:** every script writes a machine-readable result (time, commit, key figures, links) next to its human-readable output. The generator's `manifest.json` is the first example. The page reads these files rather than parsing terminal output.
 

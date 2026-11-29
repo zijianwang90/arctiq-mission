@@ -35,6 +35,8 @@ Run as the workspace administrator with a Databricks CLI profile. The `dev` targ
 uv run python scripts/rebuild.py --profile arctiq-free            # add --clean to drop first
 uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-11-30
 uv run python scripts/check_report.py --profile arctiq-free       # legacy report vs reference
+databricks bundle run --profile arctiq-free -t dev distribution_refresh   # pipeline, then publish
+uv run python scripts/check_silver.py --profile arctiq-free --through 2025-11-30
 uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-12-10 \
     --system legacy --legacy-loader v2                            # the rename incident
 uv run python scripts/check_report.py --profile arctiq-free --through 2025-12-10
@@ -54,13 +56,14 @@ uv run python web/serve.py --read-only               # replay the recorded evide
 
 Open http://127.0.0.1:8000 and use the arrow keys. The server binds to 127.0.0.1 and runs only whitelisted scripts with validated parameters, using the local Databricks CLI profile; credentials never reach the browser.
 
-## Publish a read-only copy
+## Build a read-only copy
+
+The demo runs from the operator's machine. A static copy is optional, for reviewers after the presentation, and is not published yet.
 
 `scripts/export_static.py` builds `dist/site`: the page, the recorded timeline, and a hosting config with a strict Content Security Policy. It has no API and cannot change the workspace. The export refuses evidence recorded from an uncommitted tree and removes Databricks run links unless `--keep-run-links` is given.
 
 ```sh
 uv run python scripts/export_static.py --target dev
-npx @azure/static-web-apps-cli deploy dist/site --env production   # reads SWA_CLI_DEPLOYMENT_TOKEN
 ```
 
 ## Run the tests

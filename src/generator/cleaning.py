@@ -1,8 +1,9 @@
 """Executable specification of the documented cleaning rules.
 
-The Databricks pipelines must produce the same outcome. These functions exist
-to prove that the generator's defects are cleanable as documented; they are not
-used by the platform.
+The Databricks pipelines must produce the same outcome. Tests use these
+functions to prove the generator's defects are cleanable as documented, and
+scripts/check_silver.py uses them to compute the silver tables a pipeline
+should produce. The platform itself never imports them.
 
 Shipments (Distribution):
 1. Deduplicate: keep one event per shipment_line_id, latest by event_time
