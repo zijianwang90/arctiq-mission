@@ -216,6 +216,8 @@ h1 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.15; margin: 0 0 16p
   vertical-align: middle;
   background: var(--swatch);
 }
+.legend .swatch-1 { --swatch: var(--series-1); }
+.legend .swatch-2 { --swatch: var(--series-2); }
 
 /* Ledger ----------------------------------------------------------------- */
 details.ledger { margin-top: 16px; }
