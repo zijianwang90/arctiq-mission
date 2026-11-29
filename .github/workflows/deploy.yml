@@ -1,0 +1,84 @@
+name: Deploy the platform
+
+# Builds the ci target from the repository as the platform service principal:
+# catalogs, schemas, and volumes, the bundle's jobs and pipelines, source
+# files, both domains' pipelines, and the published interface. Every step is
+# idempotent, so a repeat run converges on the same platform.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      through:
+        description: Advance the platform clock to this business date first (YYYY-MM-DD)
+        required: false
+        default: ""
+      clean:
+        description: Drop the ci target's catalogs before rebuilding
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: databricks-ci-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABRICKS_AUTH_TYPE: oauth-m2m
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Databricks CLI
+        uses: databricks/setup-cli@e1dad86b08f6ea07707aea128ec4bfa76af8db55 # v1.28.0
+        with:
+          version: '1.28.0'
+
+      - name: Install uv
+        run: pip install uv==0.8.22
+
+      - name: Rebuild structure, deploy the bundle, deliver reference files
+        env:
+          CLEAN: ${{ inputs.clean && '--clean' || '' }}
+        run: uv run --locked python scripts/rebuild.py --target ci $CLEAN
+
+      - name: Advance the platform clock
+        if: inputs.through != ''
+        env:
+          THROUGH: ${{ inputs.through }}
+        run: uv run --locked python scripts/advance_clock.py --target ci --through "$THROUGH" --system all
+
+      - name: Refresh Distribution, then publish shipments_v1
+        run: databricks bundle run --target ci distribution_refresh
+
+      - name: Refresh Finance
+        run: databricks bundle run --target ci finance_refresh
+
+      - name: Check silver and the report against the reference
+        if: inputs.through != ''
+        env:
+          THROUGH: ${{ inputs.through }}
+        run: |
+          uv run --locked python scripts/check_silver.py --target ci --through "$THROUGH" --domain all
+          uv run --locked python scripts/check_report.py --target ci --system platform --through "$THROUGH"
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-ci-${{ github.run_number }}
+          path: evidence/ci/
+          if-no-files-found: ignore

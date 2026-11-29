@@ -87,9 +87,19 @@ databricks bundle deploy --profile arctiq-free --target dev
 databricks bundle run --profile arctiq-free --target dev deployment_check
 ```
 
-## Run the deployment check from GitHub Actions
+## Deploy the platform from GitHub Actions
 
-Dispatch the workflow on `main` with `gh workflow run databricks-deploy.yml --ref main`. It deploys the `ci` target into the Databricks service principal's workspace folder and runs the same serverless job. The workflow reads `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` from GitHub repository variables and `DATABRICKS_CLIENT_SECRET` from an encrypted repository secret. The deployment identity is a dedicated non-admin service principal.
+`.github/workflows/deploy.yml` builds the `ci` target, which has no catalog prefix, as the platform service principal on every merge to `main`: structure, bundle, source files, both domains' pipelines, and the published interface. Dispatch it to move the platform clock and check the results:
+
+```sh
+gh workflow run deploy.yml --ref main -f through=2025-11-30            # add -f clean=true to drop first
+```
+
+The principal holds only the two privileges granted once by an administrator with `scripts/bootstrap_admin.py`: `CREATE CATALOG` on the metastore and `CAN_USE` on the SQL warehouse. It creates, and therefore owns, the catalogs it builds. The workflow reads `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` from repository variables and `DATABRICKS_CLIENT_SECRET` from an encrypted secret, and uploads the evidence as a workflow artifact.
+
+## Repository rules
+
+`main` accepts changes only through pull requests that pass the `python`, `javascript`, and `contract compatibility` checks, with no bypass; force pushes and deletion are blocked. The ruleset is versioned in [.github/rulesets/main.json](.github/rulesets/main.json) and applied with `gh api -X POST repos/<owner>/<repo>/rulesets --input .github/rulesets/main.json`. The contract job runs the base branch's copy of `check_contract.py`, so a pull request cannot weaken the check it is judged by. [CODEOWNERS](.github/CODEOWNERS) records who reviews the paved road and published interfaces.
 
 ## Project documents
 
