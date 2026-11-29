@@ -1,0 +1,54 @@
+# Data contract for Distribution's published shipment interface.
+#
+# Once a contract is published it is append-only: columns can be added, but a
+# column cannot be removed, renamed, retyped, or made nullable, and the grain
+# cannot change. scripts/check_contract.py enforces this against main on every
+# pull request, even when this file is edited in the same pull request. A
+# breaking change needs a new interface version (shipments_v2) alongside v1.
+
+name: shipments_v1
+version: 1
+status: published
+owner: distribution
+object: kestrel_distribution.shared.shipments_v1
+description: Shipment lines published by Distribution, one row per shipment line.
+grain: [shipment_line_id]
+
+columns:
+  - name: shipment_line_id
+    type: string
+    nullable: false
+    description: Unique shipment line identifier.
+  - name: order_line_id
+    type: string
+    nullable: false
+    description: Finance order line this shipment fulfils. Join key to Finance.
+  - name: sku
+    type: string
+    nullable: false
+    description: Product SKU, upper case.
+  - name: warehouse_id
+    type: string
+    nullable: false
+    description: Shipping warehouse.
+  - name: region
+    type: string
+    nullable: false
+    description: Region of the shipping warehouse (East, South, Central, West).
+  - name: ship_date
+    type: date
+    nullable: false
+    description: Date the line shipped, in UTC. Revenue is recognised on this date.
+  - name: qty_shipped
+    type: int
+    nullable: false
+    description: Units shipped on this line, always positive.
+  - name: freight_cost
+    type: decimal(12,2)
+    nullable: false
+    description: Freight charged for this line, in USD.
+
+consumers:
+  - team: finance
+    uses: kestrel_finance.gold.shipment_margin_lines
+    contact: finance-data
