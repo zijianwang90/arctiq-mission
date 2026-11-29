@@ -1,0 +1,24 @@
+resources:
+  jobs:
+    deliver_sources:
+      name: Kestrel deliver source files
+      description: >-
+        Simulated source systems. Regenerates the synthetic data, checks it against the
+        committed checksums, and delivers files up to a business date into the landing
+        volumes. For the legacy system it also runs the teams' loaders.
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog_prefix
+          default: ${var.catalog_prefix}
+        - name: src_root
+          default: ${workspace.file_path}/src
+        - name: through
+          default: ""
+        - name: system
+          default: all
+        - name: legacy_loader
+          default: v1
+      tasks:
+        - task_key: deliver
+          notebook_task:
+            notebook_path: ../src/sources/deliver.py

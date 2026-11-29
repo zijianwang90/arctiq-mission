@@ -11,6 +11,9 @@ sync:
     - tests/**
     - scripts/**
 
+include:
+  - resources/*.yml
+
 variables:
   catalog_prefix:
     description: Prefix for every Unity Catalog catalog, so targets never share data objects.

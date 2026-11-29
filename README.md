@@ -29,17 +29,18 @@ The output contains raw files for each domain, the clean ground truth, a record 
 
 ## Build the dev workspace and reproduce the incident
 
-Run as the workspace administrator with a Databricks CLI profile. The `dev` target prefixes every catalog with `dev_`.
+Run as the workspace administrator with a Databricks CLI profile. The `dev` target prefixes every catalog with `dev_`. Source files are generated and delivered inside Databricks by the `deliver_sources` job, which checks them against the committed checksums.
 
 ```sh
-uv run kestrel-generate
 uv run python scripts/rebuild.py --profile arctiq-free            # add --clean to drop first
 uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-11-30
+uv run python scripts/check_report.py --profile arctiq-free       # legacy report vs reference
 uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-12-10 \
     --system legacy --legacy-loader v2                            # the rename incident
+uv run python scripts/check_report.py --profile arctiq-free --through 2025-12-10
 ```
 
-Each script writes a machine-readable result to `evidence/<target>/`. The first delivery to November 30 currently takes about 17 minutes because files upload one at a time.
+A clean rebuild takes about two minutes and the first delivery to November 30 under four. Each script writes a machine-readable result to `evidence/<target>/`.
 
 ## Run the development deployment check
 

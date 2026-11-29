@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-GENERATED = ROOT / "data" / "generated"
 LEGACY_DIR = ROOT / "src" / "legacy"
 EVIDENCE = ROOT / "evidence"
 
@@ -36,6 +35,7 @@ class Workspace:
     prefix: str = ""
     warehouse_id: str = ""
     log: list[dict[str, Any]] = field(default_factory=list)
+    last_stderr: str = ""
 
     @classmethod
     def connect(cls, args: argparse.Namespace) -> Workspace:
@@ -57,6 +57,7 @@ class Workspace:
         result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT)
         if result.returncode != 0:
             raise RuntimeError(f"{' '.join(command)} failed:\n{result.stderr.strip()}")
+        self.last_stderr = result.stderr
         return result.stdout
 
     def cli(self, args: list[str]) -> str:
@@ -97,40 +98,21 @@ class Workspace:
         for statement in split_statements(path.read_text(encoding="utf-8")):
             self.sql(statement)
 
-    def list_files(self, volume_dir: str) -> set[str]:
-        """Names of the files in a volume directory, or an empty set if it does not exist."""
-        try:
-            entries = self.cli_json(["fs", "ls", f"dbfs:{volume_dir}"])
-        except RuntimeError as error:
-            if "no such directory" in str(error).lower() or "not found" in str(error).lower():
-                return set()
-            raise
-        return {entry["name"].rstrip("/").rsplit("/", 1)[-1] for entry in entries}
+    def deploy(self) -> None:
+        self.cli(["bundle", "deploy", "--target", self.target])
 
-    def mkdir(self, volume_dir: str) -> None:
-        self.cli(["fs", "mkdir", f"dbfs:{volume_dir}"])
-
-    def upload(self, local: Path, volume_path: str) -> None:
-        self.mkdir(volume_path.rsplit("/", 1)[0])
-        self.cli(["fs", "cp", str(local), f"dbfs:{volume_path}", "--overwrite"])
-
-    def upload_missing(self, local_dir: Path, volume_dir: str, names: list[str]) -> list[str]:
-        """Uploads the named files from local_dir that the volume directory lacks."""
-        self.mkdir(volume_dir)
-        missing = sorted(set(names) - self.list_files(volume_dir))
-        if missing:
-            staging = EVIDENCE / ".staging"
-            if staging.exists():
-                for old in staging.iterdir():
-                    old.unlink()
-            staging.mkdir(parents=True, exist_ok=True)
-            for name in missing:
-                (staging / name).write_bytes((local_dir / name).read_bytes())
-            self.cli(["fs", "cp", "--recursive", "--concurrency", "16", str(staging),
-                      f"dbfs:{volume_dir}"])
-            for name in missing:
-                (staging / name).unlink()
-        return missing
+    def run_job(self, job: str, params: dict[str, str]) -> dict[str, Any]:
+        """Runs a bundle job and returns the JSON its notebook exits with, plus the run URL."""
+        args = ["bundle", "run", "--target", self.target, job]
+        if params:
+            args += ["--params", ",".join(f"{key}={value}" for key, value in params.items())]
+        output = self.cli(args)
+        url = next((line.split(": ", 1)[1] for line in
+                    (output + "\n" + self.last_stderr).splitlines()
+                    if line.startswith("Run URL: ")), None)
+        result = json.loads(next(line for line in reversed(output.splitlines())
+                                 if line.startswith("{")))
+        return {**result, "run_url": url}
 
 
 def split_statements(text: str) -> list[str]:

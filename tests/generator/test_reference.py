@@ -70,3 +70,21 @@ def test_raw_finance_inputs_join_after_cleaning(generated):
     for row in generated.csv("raw/finance/order_lines"):
         assert normalise_sku(row["sku"]) in skus
         date.fromisoformat(row["order_date"])
+
+
+def test_reference_as_of_a_date_only_counts_earlier_shipments(generated):
+    from datetime import date
+
+    from generator.reference import month_end_margin, monthly_totals
+    from generator.rng import Rng
+    from generator.settings import load_settings
+    from generator.truth import build_truth
+
+    settings = load_settings()
+    truth = build_truth(settings, Rng(settings.seed, "truth"))
+    full = {row.month: row for row in monthly_totals(month_end_margin(truth))}
+    partial = {row.month: row for row in monthly_totals(month_end_margin(truth, date(2025, 12, 10)))}
+    assert all(partial[m] == full[m] for m in full if m < "2025-12")
+    expected_freight = sum(s.freight_cents for s in truth.shipments
+                           if date(2025, 12, 1) <= s.ship_date <= date(2025, 12, 10))
+    assert partial["2025-12"].freight_cents == expected_freight

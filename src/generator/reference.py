@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from .truth import Truth
@@ -44,13 +45,16 @@ def margin_pct(margin_cents: int, revenue_cents: int) -> Decimal:
         Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
 
-def month_end_margin(truth: Truth) -> list[MarginRow]:
+def month_end_margin(truth: Truth, through: date | None = None) -> list[MarginRow]:
+    """Report rows, optionally as of a business date (shipments with ship_date <= through)."""
     order_lines = {line.order_line_id: line for line in truth.order_lines}
     products = {product.sku: product for product in truth.products}
     regions = {warehouse.warehouse_id: warehouse.region for warehouse in truth.warehouses}
 
     totals: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
     for shipment in truth.shipments:
+        if through is not None and shipment.ship_date > through:
+            continue
         line = order_lines[shipment.order_line_id]
         product = products[line.sku]
         key = (shipment.ship_date.strftime("%Y-%m"), regions[shipment.warehouse_id],

@@ -180,7 +180,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | --- | --- | --- | --- |
 | 0 | Free Edition spike, GitHub repository, data model and business rules | Open checklist items below | Mostly done |
 | 1 | Generator with seed, defect records, checksums, and reference answers | Same seed gives identical files; tests pass | Done |
-| 2 | `catalog_prefix` variable, catalog, schema, and volume SQL, `scripts/rebuild.py` and `scripts/advance_clock.py`, run as the administrator on `dev` | `read_files` reads the raw volumes; a repeat run succeeds | Built on `dev`; repeat run not yet verified. Upload takes about one second per file, so moving the upload into a Databricks job is next. |
+| 2 | `catalog_prefix` variable, catalog, schema, and volume SQL, `deliver_sources` job, `scripts/rebuild.py`, `scripts/advance_clock.py`, `scripts/check_report.py`, run as the administrator on `dev` | Files land in the raw volumes; a repeat run changes nothing | Done on `dev` |
 | 2a | Legacy baseline: `kestrel_legacy.shared_db`, reset and rename scripts, legacy report query | Baseline report equals the reference answers; after the rename it runs without error and understates freight by the expected amount | Done on `dev` |
 | 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals truth; quarantine equals the defect records | |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | |
