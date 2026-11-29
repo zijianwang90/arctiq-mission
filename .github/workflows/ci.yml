@@ -31,4 +31,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Run JavaScript tests
-        run: node --test tests/js/
+        run: node --test "tests/js/*.test.js"
