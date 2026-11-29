@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from datetime import date
 
@@ -53,7 +54,7 @@ def test_recoverable_defects_parse_to_expected_values(generated):
 
 
 def test_order_line_skus_normalise_to_truth(generated):
-    raw = generated.csv("raw/finance/order_lines.csv")
+    raw = generated.csv("raw/finance/order_lines")
     truth = generated.csv("truth/order_lines.csv")
     assert [normalise_sku(r["sku"]) for r in raw] == [t["sku"] for t in truth]
 
@@ -67,3 +68,9 @@ def test_offset_timestamps_cross_a_month_boundary(generated):
         != date.fromisoformat(d["expected_value"]).month
     ]
     assert crossing
+
+
+def test_event_files_are_split_by_arrival_day(generated):
+    for file in (generated.out / "raw/distribution/shipments").glob("*.jsonl"):
+        with file.open(encoding="utf-8") as handle:
+            assert {json.loads(line)["event_time"][:10] for line in handle} == {file.stem}

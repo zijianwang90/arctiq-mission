@@ -17,12 +17,12 @@ unshipped_rate = 0.01   # order lines still on back order at year end
 split_rate = 0.15       # order lines shipped in two parts
 
 [defects]
-# Distribution: shipments.jsonl
+# Distribution: shipments/<arrival date>.jsonl
 shipment_exact_replay = 0.02       # identical event delivered twice
 shipment_stale_version = 0.02      # earlier event with wrong quantity and freight
 ship_date_us_format = 0.05         # MM/DD/YYYY
 ship_date_offset_timestamp = 0.03  # local timestamp whose UTC date is the ship date
 freight_currency_string = 0.05     # "$1,234.50" instead of a number
 invalid_quantity_rows = 0.01       # extra events with zero or negative quantity
-# Finance: order_lines.csv
+# Finance: order_lines/<order date>.csv
 order_line_sku_formatting = 0.03   # lower case or padded SKU

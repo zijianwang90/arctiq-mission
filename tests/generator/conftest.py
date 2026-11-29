@@ -17,12 +17,20 @@ class Generated:
     manifest: dict[str, Any]
 
     def csv(self, relative: str) -> list[dict[str, str]]:
-        with (self.out / relative).open(encoding="utf-8", newline="") as handle:
-            return list(csv.DictReader(handle))
+        """Reads a CSV file, or every CSV file in a directory in name order."""
+        path = self.out / relative
+        rows: list[dict[str, str]] = []
+        for file in sorted(path.glob("*.csv")) if path.is_dir() else [path]:
+            with file.open(encoding="utf-8", newline="") as handle:
+                rows.extend(csv.DictReader(handle))
+        return rows
 
     def events(self) -> list[dict[str, Any]]:
-        with (self.out / "raw/distribution/shipments.jsonl").open(encoding="utf-8") as handle:
-            return [json.loads(line) for line in handle]
+        events = []
+        for file in sorted((self.out / "raw/distribution/shipments").glob("*.jsonl")):
+            with file.open(encoding="utf-8") as handle:
+                events.extend(json.loads(line) for line in handle)
+        return events
 
 
 @pytest.fixture(scope="session")

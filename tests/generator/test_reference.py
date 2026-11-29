@@ -67,6 +67,6 @@ def test_shipments_are_consistent_with_orders(generated):
 
 def test_raw_finance_inputs_join_after_cleaning(generated):
     skus = {r["sku"] for r in generated.csv("raw/finance/products.csv")}
-    for row in generated.csv("raw/finance/order_lines.csv"):
+    for row in generated.csv("raw/finance/order_lines"):
         assert normalise_sku(row["sku"]) in skus
         date.fromisoformat(row["order_date"])

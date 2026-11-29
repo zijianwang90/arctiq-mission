@@ -27,6 +27,20 @@ uv run pytest             # determinism, cleaning, and reference-answer tests
 
 The output contains raw files for each domain, the clean ground truth, a record of every injected defect, reference answers for the month-end report, and `manifest.json` with checksums. Settings and the seed are in [src/generator/config.toml](src/generator/config.toml).
 
+## Build the dev workspace and reproduce the incident
+
+Run as the workspace administrator with a Databricks CLI profile. The `dev` target prefixes every catalog with `dev_`.
+
+```sh
+uv run kestrel-generate
+uv run python scripts/rebuild.py --profile arctiq-free            # add --clean to drop first
+uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-11-30
+uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-12-10 \
+    --system legacy --legacy-loader v2                            # the rename incident
+```
+
+Each script writes a machine-readable result to `evidence/<target>/`. The first delivery to November 30 currently takes about 17 minutes because files upload one at a time.
+
 ## Run the development deployment check
 
 From the project root, use a Databricks CLI OAuth profile for your target workspace. The commands below use the local `arctiq-free` profile. The `dev` target deploys to the authenticated user's workspace folder. The job runs `SELECT 1` on serverless compute and returns `Spark SQL returned the expected value: 1`.

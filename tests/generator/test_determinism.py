@@ -34,5 +34,7 @@ def test_defect_rates_do_not_change_truth(generated, tmp_path):
     for name in ("truth/shipments.csv", "truth/order_lines.csv",
                  "reference/month_end_margin.csv"):
         assert other["checksums"][name] == generated.manifest["checksums"][name]
-    assert other["checksums"]["raw/distribution/shipments.jsonl"] != \
-        generated.manifest["checksums"]["raw/distribution/shipments.jsonl"]
+    def shipment_files(manifest):
+        return {name: digest for name, digest in manifest["checksums"].items()
+                if name.startswith("raw/distribution/shipments/")}
+    assert shipment_files(other) != shipment_files(generated.manifest)

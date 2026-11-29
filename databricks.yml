@@ -7,6 +7,14 @@ sync:
     - docs/**
     - AGENTS.md
     - README.md
+    - data/**
+    - tests/**
+    - scripts/**
+
+variables:
+  catalog_prefix:
+    description: Prefix for every Unity Catalog catalog, so targets never share data objects.
+    default: dev_
 
 resources:
   jobs:
@@ -23,3 +31,5 @@ targets:
     mode: development
   ci:
     mode: development
+    variables:
+      catalog_prefix: ""

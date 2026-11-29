@@ -10,7 +10,7 @@ import csv
 import hashlib
 import json
 import platform
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
@@ -20,7 +20,7 @@ from .reference import MarginRow
 from .settings import Settings
 from .truth import Truth
 
-GENERATOR_VERSION = "1"
+GENERATOR_VERSION = "2"
 
 
 def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[Any]]) -> None:
@@ -59,11 +59,18 @@ def write_all(out: Path, settings: Settings, truth: Truth, raw: RawData,
              ("warehouse_id", "warehouse_name", "city", "state", "region"),
              ((w.warehouse_id, w.warehouse_name, w.city, w.state, w.region)
               for w in truth.warehouses))
-    events_path = out / "raw/distribution/shipments.jsonl"
-    with events_path.open("w", encoding="utf-8", newline="") as handle:
-        for event in raw.shipment_events:
-            handle.write(json.dumps(event, separators=(",", ":")) + "\n")
-    files.append(events_path)
+    # One file per arrival day (UTC date of event_time), so a demo clock can
+    # deliver files up to a chosen date. Order within a day is preserved.
+    events_by_day: dict[str, list[str]] = defaultdict(list)
+    for event in raw.shipment_events:
+        events_by_day[event["event_time"][:10]].append(
+            json.dumps(event, separators=(",", ":")) + "\n")
+    for day, lines in sorted(events_by_day.items()):
+        path = out / f"raw/distribution/shipments/{day}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            handle.writelines(lines)
+        files.append(path)
 
     # Finance raw inputs
     csv_file("raw/finance/customers.csv", ("customer_id", "customer_name", "segment"),
@@ -74,8 +81,11 @@ def write_all(out: Path, settings: Settings, truth: Truth, raw: RawData,
                money(p.standard_cost_cents)) for p in truth.products))
     header = ("order_line_id", "order_id", "customer_id", "order_date", "sku", "qty_ordered",
               "unit_price")
-    csv_file("raw/finance/order_lines.csv", header,
-             ([row[column] for column in header] for row in raw.order_lines))
+    lines_by_day: dict[str, list[list[str]]] = defaultdict(list)
+    for row in raw.order_lines:
+        lines_by_day[row["order_date"]].append([row[column] for column in header])
+    for day, rows in sorted(lines_by_day.items()):
+        csv_file(f"raw/finance/order_lines/{day}.csv", header, rows)
 
     # Ground truth for tables that contain defects
     csv_file("truth/shipments.csv",
