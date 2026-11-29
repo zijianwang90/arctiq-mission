@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from datetime import date
 
-from cleaning_spec import clean_shipments, normalise_sku, parse_ship_date
+from generator.cleaning import clean_shipments, normalise_sku, parse_ship_date
 
 EXPECTED_KINDS = {
     "shipment_exact_replay",

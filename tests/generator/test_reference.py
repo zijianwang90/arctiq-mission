@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 
-from cleaning_spec import normalise_sku
+from generator.cleaning import normalise_sku
 
 
 def cents(value: str) -> int:
