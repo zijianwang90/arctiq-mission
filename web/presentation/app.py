@@ -1,0 +1,53 @@
+"""HTTP API and static file server for the presentation page."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import Body, FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+
+from .actions import ActionBusy, ActionError, ActionRunner
+from .timeline import TimelineError, timeline
+
+SYSTEMS = ("legacy",)
+
+
+def create_app(*, evidence_dir: Path, static_dir: Path, runner: ActionRunner, read_only: bool,
+               target: str) -> FastAPI:
+    app = FastAPI(title="Kestrel presentation", docs_url=None, redoc_url=None)
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {"read_only": read_only, "target": target}
+
+    @app.get("/api/timeline/{system}")
+    def get_timeline(system: str) -> dict[str, Any]:
+        if system not in SYSTEMS:
+            raise HTTPException(404, f"No timeline for {system!r}")
+        try:
+            return timeline(evidence_dir, system)
+        except TimelineError as error:
+            raise HTTPException(500, str(error)) from error
+
+    @app.post("/api/actions/{name}", status_code=202)
+    def start_action(name: str, params: dict[str, Any] = Body(default={})) -> dict[str, str]:
+        if read_only:
+            raise HTTPException(403, "This copy of the page is read-only")
+        try:
+            return {"id": runner.start(name, params)}
+        except ActionError as error:
+            raise HTTPException(422, str(error)) from error
+        except ActionBusy as error:
+            raise HTTPException(409, str(error)) from error
+
+    @app.get("/api/actions/{run_id}")
+    def action_status(run_id: str) -> dict[str, Any]:
+        try:
+            return runner.status(run_id)
+        except KeyError as error:
+            raise HTTPException(404, f"No run {run_id!r}") from error
+
+    app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
+    return app
