@@ -35,6 +35,8 @@ Run as the workspace administrator with a Databricks CLI profile. The `dev` targ
 uv run python scripts/rebuild.py --profile arctiq-free            # add --clean to drop first
 uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-11-30
 uv run python scripts/check_report.py --profile arctiq-free       # legacy report vs reference
+databricks bundle run --profile arctiq-free -t dev distribution_refresh   # pipeline, then publish
+uv run python scripts/check_silver.py --profile arctiq-free --through 2025-11-30
 uv run python scripts/advance_clock.py --profile arctiq-free --through 2025-12-10 \
     --system legacy --legacy-loader v2                            # the rename incident
 uv run python scripts/check_report.py --profile arctiq-free --through 2025-12-10
