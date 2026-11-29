@@ -75,3 +75,34 @@ def test_examples_are_capped():
     result = compare(expected, {}, limit=5)
     assert result["missing"] == 50
     assert len(result["examples"]) == 5
+
+
+def test_expected_finance_order_lines_are_the_truth_delivered_by_the_date():
+    from generator.rng import Rng
+    from generator.settings import load_settings
+    from generator.truth import build_truth
+
+    from check_silver import expected_finance
+
+    expected = expected_finance(date(2025, 11, 30))
+    settings = load_settings()
+    truth = build_truth(settings, Rng(settings.seed, "truth"))
+    delivered = [line for line in truth.order_lines if line.order_date <= date(2025, 11, 30)]
+    assert set(expected) == {line.order_line_id for line in delivered}
+    sample = delivered[123]
+    assert expected[sample.order_line_id] == {
+        "order_line_id": sample.order_line_id,
+        "order_id": sample.order_id,
+        "customer_id": sample.customer_id,
+        "order_date": sample.order_date.isoformat(),
+        "sku": sample.sku,
+        "qty_ordered": str(sample.qty_ordered),
+        "unit_price": f"{sample.unit_price_cents // 100}.{sample.unit_price_cents % 100:02d}",
+    }
+
+
+def test_expected_finance_normalises_every_badly_formatted_sku():
+    from check_silver import expected_finance
+
+    expected = expected_finance(date(2025, 12, 31))
+    assert all(row["sku"] == row["sku"].strip().upper() for row in expected.values())
