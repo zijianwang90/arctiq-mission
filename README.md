@@ -95,7 +95,7 @@ databricks bundle run --profile arctiq-free --target dev deployment_check
 gh workflow run deploy.yml --ref main -f through=2025-11-30            # add -f clean=true to drop first
 ```
 
-The principal holds only the two privileges granted once by an administrator with `scripts/bootstrap_admin.py`: `CREATE CATALOG` on the metastore and `CAN_USE` on the SQL warehouse. It creates, and therefore owns, the catalogs it builds. The workflow reads `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` from repository variables and `DATABRICKS_CLIENT_SECRET` from an encrypted secret, and uploads the evidence as a workflow artifact.
+The principal holds only what an administrator grants once with `scripts/bootstrap_admin.py`: the `databricks-sql-access` entitlement, `CREATE CATALOG` on the metastore, and `CAN_USE` on the SQL warehouse. It creates, and therefore owns, the catalogs it builds. The workflow reads `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` from repository variables and `DATABRICKS_CLIENT_SECRET` from an encrypted secret, and uploads the evidence as a workflow artifact.
 
 ## Repository rules
 

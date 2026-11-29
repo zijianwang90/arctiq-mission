@@ -4,8 +4,9 @@
         --platform-principal <application id>
 
 Run once by a workspace administrator. Idempotent. It grants the platform
-service principal (the GitHub Actions deployer) exactly two privileges:
+service principal (the GitHub Actions deployer) exactly three privileges:
 
+* the databricks-sql-access entitlement, without which the SQL APIs refuse it;
 * CREATE CATALOG on the metastore, so it creates and therefore owns the
   platform's catalogs;
 * CAN_USE on the SQL warehouse, so its scripts can run SQL statements.
@@ -42,6 +43,19 @@ def warehouse_acl(application_id: str) -> dict[str, Any]:
                                      "permission_level": "CAN_USE"}]}
 
 
+def entitlement_patch() -> dict[str, Any]:
+    return {"schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "add", "path": "entitlements",
+                            "value": [{"value": "databricks-sql-access"}]}]}
+
+
+def principal_id(ws: Workspace, application_id: str) -> str:
+    for principal in ws.cli_json(["service-principals", "list"]):
+        if principal.get("applicationId") == _checked(application_id):
+            return principal["id"]
+    raise SystemExit(f"No service principal with application id {application_id}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     add_common_arguments(parser)
@@ -50,6 +64,9 @@ def main() -> None:
     args = parser.parse_args()
 
     ws = Workspace.connect(args)
+    ws.cli(["service-principals", "patch", principal_id(ws, args.platform_principal),
+            "--json", json.dumps(entitlement_patch())])
+    print("Granted the databricks-sql-access entitlement")
     for statement in grant_statements(args.platform_principal):
         ws.sql(statement)
         print(f"Ran: {statement}")
