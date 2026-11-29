@@ -54,6 +54,15 @@ uv run python web/serve.py --read-only               # replay the recorded evide
 
 Open http://127.0.0.1:8000 and use the arrow keys. The server binds to 127.0.0.1 and runs only whitelisted scripts with validated parameters, using the local Databricks CLI profile; credentials never reach the browser.
 
+## Publish a read-only copy
+
+`scripts/export_static.py` builds `dist/site`: the page, the recorded timeline, and a hosting config with a strict Content Security Policy. It has no API and cannot change the workspace. The export refuses evidence recorded from an uncommitted tree and removes Databricks run links unless `--keep-run-links` is given.
+
+```sh
+uv run python scripts/export_static.py --target dev
+npx @azure/static-web-apps-cli deploy dist/site --env production   # reads SWA_CLI_DEPLOYMENT_TOKEN
+```
+
 ## Run the tests
 
 ```sh
