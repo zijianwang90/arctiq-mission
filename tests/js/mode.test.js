@@ -20,7 +20,7 @@ test("static copy names when it was recorded and from which commits", () => {
     evidence_commits: ["abc1234"],
   };
   assert.deepEqual(modeLabel(build), {
-    text: "Recorded snapshot · evidence abc1234 · exported Nov 30, 2026",
+    text: "Snapshot abc1234 · Nov 30, 2026",
     live: false,
   });
 });

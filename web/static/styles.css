@@ -41,6 +41,7 @@ body {
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   background: var(--surface-0);
   color: var(--text-primary);
 }
@@ -58,7 +59,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 }
 .brand { font-weight: 650; white-space: nowrap; }
 .brand span { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
-.acts { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+.acts { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; }
 .acts button {
   border: 0;
   background: none;
@@ -70,7 +71,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 }
 .acts button[aria-current="step"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
 .acts button.upcoming { opacity: 0.6; }
-.mode { font-size: 0.85rem; color: var(--text-secondary); white-space: nowrap; }
+.mode {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 32ch;
+}
 .mode.live::before { content: "● "; color: var(--status-good); }
 
 /* Stage ------------------------------------------------------------------ */

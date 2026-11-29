@@ -116,3 +116,9 @@ def test_never_clears_a_folder_that_is_not_an_export(evidence, static, tmp_path)
     with pytest.raises(ExportError, match="not an earlier export"):
         build(evidence, static, out)
     assert (out / "notes.txt").read_text() == "keep me"
+
+
+def test_refuses_a_page_built_from_an_uncommitted_tree(evidence, static, tmp_path):
+    with pytest.raises(ExportError, match="page"):
+        build_site(evidence_dir=evidence, static_dir=static, out=tmp_path / "site",
+                   commit="def5678-dirty", exported_at="t")

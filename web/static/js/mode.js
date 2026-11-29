@@ -9,7 +9,7 @@ export function modeLabel(info) {
   if (info.exported_at) {
     const exported = formatDate(info.exported_at.slice(0, 10)).split(", ").slice(1).join(", ");
     const evidence = (info.evidence_commits ?? []).join(", ");
-    return { text: `Recorded snapshot · evidence ${evidence} · exported ${exported}`, live: false };
+    return { text: `Snapshot ${evidence} · ${exported}`, live: false };
   }
   return { text: `Replay · ${info.target}`, live: false };
 }

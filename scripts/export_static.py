@@ -50,6 +50,9 @@ def build_site(*, evidence_dir: Path, static_dir: Path, out: Path, commit: str,
                           "Run scripts/record_legacy_timeline.py first.")
     commits = sorted({stop["evidence"]["commit"] for stop in stops if stop["evidence"]["commit"]})
     dirty = [c for c in commits if c.endswith("-dirty")]
+    if commit.endswith("-dirty") and not allow_dirty:
+        raise ExportError(f"The page is built from an uncommitted tree ({commit}). "
+                          "Commit the changes first.")
     if dirty and not allow_dirty:
         raise ExportError(f"Evidence was recorded from an uncommitted tree ({', '.join(dirty)}). "
                           "Record it again from a clean commit.")
@@ -85,7 +88,7 @@ def main() -> None:
     parser.add_argument("--keep-run-links", action="store_true",
                         help="keep links to Databricks runs (exposes the workspace address)")
     parser.add_argument("--allow-dirty", action="store_true",
-                        help="accept evidence recorded from an uncommitted tree")
+                        help="accept a page or evidence from an uncommitted tree")
     args = parser.parse_args()
 
     try:
