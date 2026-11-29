@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kestrel Group · Arctiq Mission</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Kestrel Group <span>Arctiq Mission</span></div>
+    <nav class="acts" id="acts" aria-label="Acts"></nav>
+    <div class="mode" id="mode" role="status">Loading…</div>
+  </header>
+
+  <main id="stage" class="stage" tabindex="-1" aria-live="polite"></main>
+
+  <footer class="footer">
+    <button type="button" id="prev" aria-label="Previous frame">←</button>
+    <span id="position" class="position"></span>
+    <button type="button" id="next" aria-label="Next frame">→</button>
+    <span class="hint">Arrow keys or space to move</span>
+    <button type="button" id="operator-toggle" class="operator-toggle" hidden>Operator</button>
+  </footer>
+
+  <aside id="operator" class="operator" hidden aria-label="Operator controls">
+    <h2>Operator</h2>
+    <p class="note">Runs the demo scripts on this machine with its Databricks profile. One action at a time.</p>
+    <form id="operator-form">
+      <label>Business date <input type="date" name="through" value="2025-12-10" required></label>
+      <label>System
+        <select name="system">
+          <option value="legacy">Legacy</option>
+          <option value="platform">New platform</option>
+          <option value="all">Both</option>
+        </select>
+      </label>
+      <label>Legacy loader
+        <select name="legacy_loader">
+          <option value="v2">v2 (renamed column)</option>
+          <option value="v1">v1</option>
+        </select>
+      </label>
+      <div class="buttons">
+        <button type="submit" name="action" value="advance_and_check">Advance and check</button>
+        <button type="submit" name="action" value="check_report">Check report only</button>
+      </div>
+    </form>
+    <p id="operator-status" class="operator-status" role="status"></p>
+    <pre id="operator-log" class="operator-log"></pre>
+  </aside>
+</body>
+</html>

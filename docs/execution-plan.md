@@ -188,6 +188,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | |
 | 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | |
 | 8 | Clean rebuild twice, diagrams, interactive presentation, rehearsal | Every runbook step has a real command and output | |
+| 8a | Interactive page, first version: FastAPI backend with whitelisted actions and a read-only mode, front end without a build step, the legacy timeline recorder, slides for the challenge and the platform design | Legacy acts replay from recorded evidence; unit tests for the backend and front-end logic | In progress on `feature/presentation-web` |
 
 The append-only rule in `check_contract.py` is pure logic and can be written and tested locally during steps 3 and 4. Step 7 has no dependency on steps 3 to 6 and can move earlier if useful. Record each step's commands and results as it completes.
 
@@ -237,6 +238,9 @@ The page follows Kestrel's calendar. A clock advances through the business days 
 Raw shipment events are uploaded as one file per arrival day, so advancing the clock means uploading the files up to that date and running the pipeline once. A jump of many days costs one pipeline run, not one per day. Each stop records the report and the reference figures for the page.
 
 ### Page mechanics
+
+**Implemented (first version).** `web/serve.py` serves the page and a small API: `/api/timeline/legacy` reads the evidence files, and `/api/actions/<name>` runs `advance_clock` or `check_report` with validated parameters, one at a time. `--read-only` disables actions. The front end in `web/static/` has no build step; formatting, the frame sequence, and the chart are plain ES modules tested with `node --test`. `scripts/record_legacy_timeline.py` records the stops the page replays: the November 30 baseline and December 2, 4, 6, 8, and 10 on loader v2.
+
 
 - **Local backend.** A small server in `web/` calls the existing scripts and CLIs with the operator's local Databricks profile and `gh` login. Credentials never reach the browser. If the page fails, the same scripts run the demo from a terminal.
 - **Two modes per step.** Fast steps (contract check, a query, a Genie question) run live. Slow steps (rebuild, pipeline runs) show the saved output from the rehearsal, which is also the fallback for network or quota problems.

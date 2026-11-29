@@ -4,6 +4,8 @@ This is the planned presentation sequence. Add the exact commands, workspace obj
 
 ## Before the presentation
 
+- Record the legacy timeline with `uv run python scripts/record_legacy_timeline.py --profile <profile>` and start the page with `uv run python web/serve.py --profile <profile>`. Use `--read-only` if the workspace may be unavailable.
+
 - Share the GitHub repository link with Arctiq and confirm the intended reviewers can access it.
 - Rehearse once with the same workspace, principals, and synthetic seed planned for the demo. Capture rebuild, deployment, permissions, and contract-check results alongside the repository revision.
 - Prepare a diagram showing ownership and the shared interface, a data model showing the cross-domain join, and Finance questions with independently checked answers.

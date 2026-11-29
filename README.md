@@ -42,6 +42,27 @@ uv run python scripts/check_report.py --profile arctiq-free --through 2025-12-10
 
 A clean rebuild takes about two minutes and the first delivery to November 30 under four. Each script writes a machine-readable result to `evidence/<target>/`.
 
+## Run the interactive presentation
+
+The presentation is a local web page that steps through the business timeline: the legacy system, the rename incident, and the new platform. Record the legacy timeline once (about 15 minutes of Databricks time), then start the server.
+
+```sh
+uv run python scripts/record_legacy_timeline.py --profile arctiq-free
+uv run python web/serve.py --profile arctiq-free     # live: operator panel runs the demo scripts
+uv run python web/serve.py --read-only               # replay the recorded evidence only
+```
+
+Open http://127.0.0.1:8000 and use the arrow keys. The server binds to 127.0.0.1 and runs only whitelisted scripts with validated parameters, using the local Databricks CLI profile; credentials never reach the browser.
+
+## Run the tests
+
+```sh
+uv run pytest            # generator, scripts, and web API
+npm test                 # front-end modules (Node 20 or later, no dependencies)
+```
+
+Both suites run on every pull request in GitHub Actions.
+
 ## Run the development deployment check
 
 From the project root, use a Databricks CLI OAuth profile for your target workspace. The commands below use the local `arctiq-free` profile. The `dev` target deploys to the authenticated user's workspace folder. The job runs `SELECT 1` on serverless compute and returns `Spark SQL returned the expected value: 1`.
