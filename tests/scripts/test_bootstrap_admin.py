@@ -19,3 +19,13 @@ def test_application_id_is_validated():
 
     with pytest.raises(ValueError):
         grant_statements("robert`; DROP CATALOG x; --")
+
+
+def test_platform_principal_gets_the_sql_access_entitlement():
+    from bootstrap_admin import entitlement_patch
+
+    assert entitlement_patch() == {
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [{"op": "add", "path": "entitlements",
+                        "value": [{"value": "databricks-sql-access"}]}],
+    }
