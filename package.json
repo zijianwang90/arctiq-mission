@@ -1,0 +1,9 @@
+{
+  "name": "kestrel-presentation",
+  "private": true,
+  "type": "module",
+  "description": "Front-end tests for the interactive presentation. No runtime dependencies.",
+  "scripts": {
+    "test": "node --test tests/js/"
+  }
+}

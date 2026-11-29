@@ -9,6 +9,7 @@ sync:
     - README.md
     - data/**
     - tests/**
+    - web/**
     - scripts/**
 
 include:
