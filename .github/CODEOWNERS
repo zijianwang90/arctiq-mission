@@ -1,0 +1,17 @@
+# Who must review changes to each part of the repository.
+#
+# In a multi-team organisation these would be teams, for example
+# @kestrel/platform for the paved road and @kestrel/finance as the consumer of
+# Distribution's contracts. This prototype has a single GitHub account, which
+# cannot approve its own pull requests, so the ruleset on main does not yet
+# require code-owner review; the owners below record the intended split.
+
+# Platform team: the paved road, release controls, and their enforcement.
+/.github/                      @zijianwang90
+/databricks.yml                @zijianwang90
+/scripts/                      @zijianwang90
+/src/platform/                 @zijianwang90
+
+# Published interfaces: the producer and every registered consumer approve.
+/contracts/                    @zijianwang90
+/src/distribution/shared/      @zijianwang90
