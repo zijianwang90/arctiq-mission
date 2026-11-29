@@ -45,6 +45,12 @@ jobs:
           fetch-depth: 0
       - name: Install uv
         run: pip install uv==0.8.22
+      - name: Use the contract check from the base branch
+        # The pull request's own copy of the check could have been weakened in
+        # the same pull request, so run the version already reviewed on main.
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: git show "origin/$BASE_REF:scripts/check_contract.py" > scripts/check_contract.py
       - name: Published contracts are append-only
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
