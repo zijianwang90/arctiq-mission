@@ -185,7 +185,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 2a | Legacy baseline: `kestrel_legacy.shared_db`, reset and rename scripts, legacy report query | Baseline report equals the reference answers; after the rename it runs without error and understates freight by the expected amount | Done on `dev` |
 | 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals the cleaning specification; quarantine equals the injected invalid rows | Done on `dev` |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | Done on `dev` |
-| 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | Gate and rules done; rename pull requests next |
+| 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | Done: #12 merged, #13 blocked by the workspace gate |
 | 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | |
 | 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | |
 | 8 | Clean rebuild twice, diagrams, interactive presentation, rehearsal | Every runbook step has a real command and output | |
