@@ -140,7 +140,7 @@ The incident had three failures: a breaking change shipped, nothing checked it a
 
 1. **Decouple internal and public names.** `shared.shipments_v1` is a view with an explicit column projection. Distribution can rename `silver.shipments.freight_cost` by updating the projection, and Finance sees no change.
 2. **Published contracts are append-only.** `check_contract.py` compares the pull request's `shipments_v1.yaml` with the version on `main`. Removing, renaming, or retyping a column, or changing the grain key, fails regardless of what the new file says. Only nullable additions pass. Distribution therefore cannot make a breaking change by editing the contract in the same pull request.
-3. **Check the candidate against the contract and the consumer.** CI builds the candidate view in `shared_candidate`, compares its `information_schema` columns with the contract, and runs Finance's month-end query against it. Any failure fails the required check.
+3. **Check the candidate against the contract and the consumer.** The `workspace contract gate` CI job deploys the pull request to the `gate` target, rebuilds Distribution's silver tables into `silver_candidate`, builds the candidate view in `shared_candidate`, compares its `information_schema` columns with the contract, checks grain uniqueness and nulls, and runs Finance's month-end query against the candidate and the published view. Any difference fails the required check.
 4. **Publish only after the gate.** On merge, the publish job replaces `shared.shipments_v1`. The published view, and the Finance report, never see a failed candidate.
 5. **Breaking changes need a new version.** A genuine public change ships as `shipments_v2` alongside v1, and v1 is removed after Finance migrates. This is explained, not built.
 
@@ -185,7 +185,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 2a | Legacy baseline: `kestrel_legacy.shared_db`, reset and rename scripts, legacy report query | Baseline report equals the reference answers; after the rename it runs without error and understates freight by the expected amount | Done on `dev` |
 | 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals the cleaning specification; quarantine equals the injected invalid rows | Done on `dev` |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | Done on `dev` |
-| 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | |
+| 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | Gate and rules done; rename pull requests next |
 | 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | |
 | 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | |
 | 8 | Clean rebuild twice, diagrams, interactive presentation, rehearsal | Every runbook step has a real command and output | |
