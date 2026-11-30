@@ -132,9 +132,10 @@ class FakeWorkspace:
     """Answers the gate's statements in order of the checks."""
 
     def __init__(self, *, columns=GOOD_COLUMNS, data=(100, 100, 0, 0, 0), unmatched=0,
-                 published=True, diff=(0, 0, 33), build_error=None):
+                 published=True, diff=(0, 0, 33), build_error=None, diff_error=None):
         self.columns, self.data, self.unmatched = columns, data, unmatched
         self.published, self.diff, self.build_error = published, diff, build_error
+        self.diff_error = diff_error
         self.statements: list[str] = []
 
     def __call__(self, statement: str) -> list[list]:
@@ -150,6 +151,8 @@ class FakeWorkspace:
         if "count(DISTINCT" in statement:
             return [list(self.data)]
         if "EXCEPT ALL" in statement:
+            if self.diff_error:
+                raise RuntimeError(self.diff_error)
             return [list(self.diff)]
         if "unmatched" in statement:
             return [[33, self.unmatched]]
@@ -207,3 +210,18 @@ def test_without_a_published_version_the_report_comparison_is_skipped():
     assert result["passed"] is True
     assert result["report"] == "skipped: no published version yet"
     assert not any("EXCEPT ALL" in s for s in workspace.statements)
+
+
+def test_a_published_view_that_no_longer_binds_does_not_block_its_repair():
+    # After an internal rename merges, the pipeline renames the silver column
+    # before the publish task updates the view, so the old view cannot be read.
+    # The pull request's gate already compared the report with the working view.
+    result = gate(FakeWorkspace(diff_error="UNRESOLVED_COLUMN s.freight_cost"))
+    assert result["passed"] is True
+    assert result["report"] == ("skipped: the published version could not be read: "
+                                "UNRESOLVED_COLUMN s.freight_cost")
+
+
+def test_an_unreadable_published_view_still_requires_the_other_checks():
+    result = gate(FakeWorkspace(diff_error="UNRESOLVED_COLUMN", unmatched=2))
+    assert result["passed"] is False

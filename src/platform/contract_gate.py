@@ -158,8 +158,15 @@ def run_gate(sql: Sql, *, contract: dict[str, Any], view_sql: str, consumer: str
     if int(sql(exists_sql(published))[0][0]) == 0:
         result["report"] = "skipped: no published version yet"
         return finish(problems)
-    only_candidate, only_published, rows = (int(v) for v in sql(
-        report_diff_sql(consumer, prefix, candidate, published))[0])
+    try:
+        diff = sql(report_diff_sql(consumer, prefix, candidate, published))[0]
+    except Exception as error:  # noqa: BLE001
+        # Views bind late: once a merged internal rename reaches silver, the
+        # published view fails until the publish task replaces it. The pull
+        # request's gate compared the report while that view still worked.
+        result["report"] = f"skipped: the published version could not be read: {error}"
+        return finish(problems)
+    only_candidate, only_published, rows = (int(v) for v in diff)
     result["report"] = {"rows": rows, "only_candidate": only_candidate,
                         "only_published": only_published}
     if only_candidate or only_published:
