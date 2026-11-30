@@ -25,4 +25,4 @@ default-groups = ["dev", "web"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts", "web"]
+pythonpath = ["scripts", "web", "src/platform"]

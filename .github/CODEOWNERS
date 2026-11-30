@@ -15,3 +15,6 @@
 # Published interfaces: the producer and every registered consumer approve.
 /contracts/                    @zijianwang90
 /src/distribution/shared/      @zijianwang90
+
+# Consumer tests: the consumer owns its query; the gate runs main's copy.
+/src/finance/consumer/         @zijianwang90

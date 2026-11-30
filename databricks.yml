@@ -19,6 +19,18 @@ variables:
   catalog_prefix:
     description: Prefix for every Unity Catalog catalog, so targets never share data objects.
     default: dev_
+  distribution_raw:
+    description: Schema for the Distribution pipeline's raw tables.
+    default: raw
+  distribution_silver:
+    description: Schema for the Distribution pipeline's silver tables.
+    default: silver
+  distribution_shared:
+    description: Schema the publish task writes shipments_v1 to.
+    default: shared
+  distribution_full_refresh:
+    description: Rebuild the Distribution pipeline from every landing file on each run.
+    default: false
 
 resources:
   jobs:
@@ -37,3 +49,16 @@ targets:
     mode: development
     variables:
       catalog_prefix: ""
+  # A pull request's contract gate: its Distribution pipeline and candidate
+  # view run against the ci catalogs' landing files, but write only to
+  # silver_candidate and shared_candidate. Published objects are only read.
+  gate:
+    mode: development
+    presets:
+      name_prefix: "[gate ${workspace.current_user.short_name}] "
+    variables:
+      catalog_prefix: ""
+      distribution_raw: silver_candidate
+      distribution_silver: silver_candidate
+      distribution_shared: shared_candidate
+      distribution_full_refresh: true
