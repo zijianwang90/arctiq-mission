@@ -26,7 +26,7 @@ from workspace import ROOT, Workspace, add_common_arguments, write_evidence
 ORDER_LINE_COLUMNS = ("order_line_id", "order_id", "customer_id", "order_date", "sku",
                       "qty_ordered", "unit_price")
 COLUMNS = ("shipment_line_id", "shipment_id", "order_line_id", "sku", "warehouse_id",
-           "ship_date", "qty_shipped", "freight_cost")
+           "ship_date", "qty_shipped", "freight_cost_usd")
 
 
 def expected_distribution(through: date) -> tuple[dict[str, dict], dict[str, str]]:

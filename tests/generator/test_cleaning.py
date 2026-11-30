@@ -26,7 +26,10 @@ def test_every_defect_kind_is_present(generated):
 
 def test_cleaned_shipments_equal_truth(generated):
     cleaned, _ = clean_shipments(generated.events())
-    truth = {row["shipment_line_id"]: row for row in generated.csv("truth/shipments.csv")}
+    # Silver names the currency; the truth file keeps the source's column name.
+    truth = {row["shipment_line_id"]: {("freight_cost_usd" if name == "freight_cost" else name): value
+                                       for name, value in row.items()}
+             for row in generated.csv("truth/shipments.csv")}
     assert cleaned == truth
 
 

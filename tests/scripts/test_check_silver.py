@@ -40,8 +40,9 @@ def test_expected_quarantine_holds_only_injected_invalid_rows(november, full_yea
 def test_expected_rows_use_the_string_form_the_warehouse_returns(november):
     row = next(iter(november[0].values()))
     assert set(row) == {"shipment_line_id", "shipment_id", "order_line_id", "sku",
-                        "warehouse_id", "ship_date", "qty_shipped", "freight_cost"}
-    assert row["freight_cost"].count(".") == 1 and len(row["freight_cost"].split(".")[1]) == 2
+                        "warehouse_id", "ship_date", "qty_shipped", "freight_cost_usd"}
+    freight = row["freight_cost_usd"]
+    assert freight.count(".") == 1 and len(freight.split(".")[1]) == 2
 
 
 def row(key: str, **changes: str) -> dict[str, str]:
