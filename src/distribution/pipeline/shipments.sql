@@ -1,12 +1,13 @@
 -- Distribution pipeline: landing files -> silver. Implements the rules in
 -- src/generator/cleaning.py, which scripts/check_silver.py uses to verify it.
--- ${landing} is set in resources/distribution.yml. The pipeline never writes
--- to the shared schema; the publish task does that.
+-- ${landing} and ${raw_schema} are set in resources/distribution.yml. The
+-- pipeline never writes to the shared schema; the publish task does that. The
+-- gate target writes raw and silver tables to silver_candidate instead.
 
 -- Bronze: every delivered event, unchanged and as text, including replays.
 -- It lives in the raw schema next to the landing volume; silver holds only
 -- cleaned data.
-CREATE OR REFRESH STREAMING TABLE raw.shipment_events
+CREATE OR REFRESH STREAMING TABLE ${raw_schema}.shipment_events
 COMMENT 'Shipment events exactly as delivered, one row per event, including replays and defects.'
 AS SELECT *, _metadata.file_name AS source_file
 FROM STREAM read_files(
@@ -39,7 +40,7 @@ SELECT
   event_id
 FROM (
   SELECT *
-  FROM raw.shipment_events
+  FROM ${raw_schema}.shipment_events
   QUALIFY row_number() OVER (PARTITION BY shipment_line_id
                              ORDER BY event_time DESC, event_id DESC) = 1
 );

@@ -3,10 +3,11 @@ resources:
     distribution:
       name: Kestrel Distribution pipeline
       catalog: ${var.catalog_prefix}kestrel_distribution
-      schema: silver
+      schema: ${var.distribution_silver}
       serverless: true
       configuration:
         landing: /Volumes/${var.catalog_prefix}kestrel_distribution/raw/landing
+        raw_schema: ${var.distribution_raw}
       libraries:
         - file:
             path: ../src/distribution/pipeline/shipments.sql
@@ -15,18 +16,30 @@ resources:
     distribution_refresh:
       name: Kestrel Distribution refresh
       description: >-
-        Updates Distribution's silver tables from the landing files, then publishes
-        shared.shipments_v1. The contract gate will run between the two (step 5).
+        Updates Distribution's silver tables from the landing files, checks the
+        candidate shipments_v1 against its contract and Finance's month-end query,
+        then publishes it. A failed gate leaves the published view unchanged.
       max_concurrent_runs: 1
       tasks:
         - task_key: pipeline
           pipeline_task:
             pipeline_id: ${resources.pipelines.distribution.id}
-        - task_key: publish
+            full_refresh: ${var.distribution_full_refresh}
+        - task_key: contract_gate
           depends_on:
             - task_key: pipeline
+          notebook_task:
+            notebook_path: ../src/platform/gate.py
+            base_parameters:
+              repo_root: ${workspace.file_path}
+              catalog_prefix: ${var.catalog_prefix}
+              silver_schema: ${var.distribution_silver}
+        - task_key: publish
+          depends_on:
+            - task_key: contract_gate
           notebook_task:
             notebook_path: ../src/platform/run_sql.py
             base_parameters:
               sql_file: ${workspace.file_path}/src/distribution/shared/shipments_v1.sql
               catalog_prefix: ${var.catalog_prefix}
+              placeholders: '{"silver_schema": "${var.distribution_silver}", "shared_schema": "${var.distribution_shared}"}'

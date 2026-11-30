@@ -11,8 +11,6 @@ from check_contract import (
     ContractError,
     compare_contract_sets,
     compatibility,
-    conformance,
-    data_check_sql,
     parse_contract,
 )
 
@@ -132,32 +130,3 @@ def test_contract_sets_report_each_file():
     base = {"a.yaml": text(contract())}
     head = {"a.yaml": text(with_columns(SHIPMENT_ID, SHIP_DATE))}
     assert compare_contract_sets(base, head) == {"a.yaml": ["freight_cost: removed"]}
-
-
-# Conformance of a built view ---------------------------------------------------
-
-def test_view_matching_the_contract_conforms():
-    columns = [("shipment_line_id", "string"), ("ship_date", "date"),
-               ("freight_cost", "decimal(12,2)")]
-    assert conformance(contract(), columns) == []
-
-
-def test_view_with_a_renamed_column_does_not_conform():
-    columns = [("shipment_line_id", "string"), ("ship_date", "date"),
-               ("freight_cost_usd", "decimal(12,2)")]
-    problems = conformance(contract(), columns)
-    assert "freight_cost: missing from the view" in problems
-    assert "freight_cost_usd: in the view but not in the contract" in problems
-
-
-def test_view_type_mismatch_does_not_conform():
-    columns = [("shipment_line_id", "string"), ("ship_date", "string"),
-               ("freight_cost", "DECIMAL(12,2)")]
-    assert conformance(contract(), columns) == ["ship_date: view type string, contract date"]
-
-
-def test_data_check_counts_duplicates_and_nulls():
-    sql = data_check_sql(contract(), "cat.shared_candidate.shipments_v1")
-    assert "FROM cat.shared_candidate.shipments_v1" in sql
-    assert "count(DISTINCT shipment_line_id)" in sql
-    assert "count_if(freight_cost IS NULL)" in sql

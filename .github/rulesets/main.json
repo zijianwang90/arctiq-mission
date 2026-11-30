@@ -24,7 +24,8 @@
         "required_status_checks": [
           { "context": "python" },
           { "context": "javascript" },
-          { "context": "contract compatibility" }
+          { "context": "contract compatibility" },
+          { "context": "workspace contract gate" }
         ]
       }
     }

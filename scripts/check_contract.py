@@ -8,8 +8,7 @@ retyping, or loosening a column, or changing the grain or object, fails,
 whatever the new file says. Deleting a published contract also fails. Draft
 contracts may change freely.
 
-The functions ``conformance`` and ``data_check_sql`` check a built candidate
-view against its contract; the workspace gate uses them.
+The workspace gate, src/platform/contract_gate.py, checks the built view.
 """
 
 from __future__ import annotations
@@ -102,27 +101,6 @@ def compare_contract_sets(base: dict[str, str], head: dict[str, str]) -> dict[st
         if path not in base:
             parse_contract(head_text)  # new contracts must at least be valid
     return problems
-
-
-def conformance(contract: dict[str, Any], columns: list[tuple[str, str]]) -> list[str]:
-    """Problems between a built view's (name, type) columns and its contract."""
-    actual = {name: normalise_type(kind) for name, kind in columns}
-    expected = {column["name"]: column["type"] for column in contract["columns"]}
-    problems = [f"{name}: missing from the view" for name in expected if name not in actual]
-    problems += [f"{name}: in the view but not in the contract"
-                 for name in actual if name not in expected]
-    problems += [f"{name}: view type {actual[name]}, contract {kind}"
-                 for name, kind in expected.items() if name in actual and actual[name] != kind]
-    return problems
-
-
-def data_check_sql(contract: dict[str, Any], table: str) -> str:
-    """One row: total rows, distinct grain keys, then a null count per non-nullable column."""
-    grain = ", ".join(contract["grain"])
-    nulls = [f"count_if({column['name']} IS NULL) AS null_{column['name']}"
-             for column in contract["columns"] if not column["nullable"]]
-    return (f"SELECT count(*) AS row_count, count(DISTINCT {grain}) AS distinct_keys, "
-            + ", ".join(nulls) + f" FROM {table}")
 
 
 def _git(*args: str) -> str:

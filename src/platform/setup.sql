@@ -13,6 +13,8 @@ CREATE SCHEMA IF NOT EXISTS {prefix}kestrel_distribution.silver
   COMMENT 'Cleaned tables and quarantine. Internal to Distribution.';
 CREATE SCHEMA IF NOT EXISTS {prefix}kestrel_distribution.shared
   COMMENT 'Published interface views. The only schema other domains may read.';
+CREATE SCHEMA IF NOT EXISTS {prefix}kestrel_distribution.silver_candidate
+  COMMENT 'Raw and silver tables built from a pull request by the contract gate. Internal to Distribution.';
 CREATE SCHEMA IF NOT EXISTS {prefix}kestrel_distribution.shared_candidate
   COMMENT 'Candidate interface views built by the contract gate before publishing.';
 
