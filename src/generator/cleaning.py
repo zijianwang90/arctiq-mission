@@ -11,7 +11,8 @@ Shipments (Distribution):
 2. Quarantine rows with qty_shipped <= 0.
 3. Parse ship_date: YYYY-MM-DD, MM/DD/YYYY, or an ISO timestamp with offset,
    converted to UTC before taking the date.
-4. Parse freight_cost: a number or a "$1,234.50" string, as a decimal.
+4. Parse freight_cost: a number or a "$1,234.50" string, as a decimal in
+   freight_cost_usd, which names the currency.
 
 Order lines (Finance):
 5. Normalise sku with trim and upper case.
@@ -63,7 +64,7 @@ def clean_shipments(events: list[dict[str, Any]]) -> tuple[dict[str, dict], dict
             "warehouse_id": event["warehouse_id"],
             "ship_date": parse_ship_date(event["ship_date"]).isoformat(),
             "qty_shipped": str(int(event["qty_shipped"])),
-            "freight_cost": str(parse_money(event["freight_cost"])),
+            "freight_cost_usd": str(parse_money(event["freight_cost"])),
         }
     return cleaned, quarantined
 

@@ -35,7 +35,7 @@ SELECT
     ELSE to_date(ship_date, 'yyyy-MM-dd')
   END AS ship_date,
   CAST(qty_shipped AS INT) AS qty_shipped,
-  CAST(regexp_replace(freight_cost, '[$,]', '') AS DECIMAL(12, 2)) AS freight_cost,
+  CAST(regexp_replace(freight_cost, '[$,]', '') AS DECIMAL(12, 2)) AS freight_cost_usd,
   CAST(event_time AS TIMESTAMP) AS event_time,
   event_id
 FROM (
@@ -49,7 +49,7 @@ FROM (
 CREATE OR REFRESH MATERIALIZED VIEW shipments (
   CONSTRAINT positive_quantity EXPECT (qty_shipped > 0) ON VIOLATION DROP ROW,
   CONSTRAINT ship_date_parsed EXPECT (ship_date IS NOT NULL) ON VIOLATION FAIL UPDATE,
-  CONSTRAINT freight_parsed EXPECT (freight_cost IS NOT NULL) ON VIOLATION FAIL UPDATE
+  CONSTRAINT freight_parsed EXPECT (freight_cost_usd IS NOT NULL) ON VIOLATION FAIL UPDATE
 )
 COMMENT 'Cleaned shipment lines, one row per shipment_line_id. Internal to Distribution.'
 AS SELECT * FROM latest_shipment_events;
