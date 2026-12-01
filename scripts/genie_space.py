@@ -3,7 +3,9 @@
     uv run python scripts/genie_space.py --profile arctiq-free          # dev target
 
 The space is found by title, so a repeat run updates the same space instead of
-creating another. The space list can lag a new space by a few seconds, and
+creating another. ``--variant control`` builds a second space over the same
+tables with no instructions, examples, or sample questions, to measure what
+the guidance contributes to the evaluation. The space list can lag a new space by a few seconds, and
 Genie gives a second space with the same title a timestamp suffix; the script
 keeps the oldest such space and trashes the copies. Its tables, instructions, trusted example queries, and sample
 questions all come from the file; nothing is edited in the Genie UI.
@@ -28,6 +30,21 @@ def load_space() -> dict[str, Any]:
     return yaml.safe_load(SPACE.read_text(encoding="utf-8"))
 
 
+VARIANTS = ("main", "control")
+
+
+def variant(space: dict[str, Any], name: str) -> dict[str, Any]:
+    """The space definition for a variant; the control keeps only the tables."""
+    if name == "main":
+        return space
+    if name != "control":
+        raise ValueError(f"Unknown variant {name}")
+    return {**space, "title": f"{space['title']} (control, no instructions)",
+            "description": "Control for the Genie evaluation: the same tables with no "
+                           "instructions, example queries, or sample questions.",
+            "instructions": "", "example_queries": [], "sample_questions": []}
+
+
 def _id(*parts: str) -> str:
     return hashlib.md5("\0".join(parts).encode()).hexdigest()
 
@@ -44,16 +61,18 @@ def serialized_space(space: dict[str, Any], prefix: str) -> dict[str, Any]:
     samples = [{"id": _id("sample", q), "question": [q]} for q in space["sample_questions"]]
     examples = [{"id": _id("example", q["question"]), "question": [q["question"]],
                  "sql": _lines(render(q["sql"]))} for q in space["example_queries"]]
-    return {
+    serialized: dict[str, Any] = {
         "version": 2,
         "config": {"sample_questions": sorted(samples, key=lambda q: q["id"])},
         "data_sources": {"tables": [{"identifier": render(t)} for t in sorted(space["tables"])]},
-        "instructions": {
+    }
+    if space["instructions"].strip() or examples:
+        serialized["instructions"] = {
             "text_instructions": [{"id": _id("instructions"),
                                    "content": _lines(space["instructions"])}],
             "example_question_sqls": sorted(examples, key=lambda q: q["id"]),
-        },
-    }
+        }
+    return serialized
 
 
 def ours(spaces: list[dict[str, Any]], title: str) -> list[dict[str, Any]]:
@@ -66,10 +85,11 @@ def ours(spaces: list[dict[str, Any]], title: str) -> list[dict[str, Any]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     add_common_arguments(parser)
+    parser.add_argument("--variant", choices=VARIANTS, default="main")
     args = parser.parse_args()
 
     ws = Workspace.connect(args)
-    space = load_space()
+    space = variant(load_space(), args.variant)
     body = {"title": space["title"], "description": space["description"].strip(),
             "warehouse_id": ws.warehouse_id,
             "serialized_space": json.dumps(serialized_space(space, ws.prefix))}
@@ -89,7 +109,8 @@ def main() -> None:
         action = "created"
         time.sleep(10)  # let the list catch up before the next run looks
     print(f"Genie space {action}: {space['title']} ({space_id})")
-    path = write_evidence("genie-space", ws, {"space_id": space_id, "action": action,
+    name = "genie-space" if args.variant == "main" else f"genie-space-{args.variant}"
+    path = write_evidence(name, ws, {"space_id": space_id, "action": action,
                                               "title": space["title"],
                                               "tables": serialized_space(space, ws.prefix)
                                               ["data_sources"]["tables"]})

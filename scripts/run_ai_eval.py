@@ -18,7 +18,7 @@ import time
 from typing import Any
 
 from ai_eval import check_answer, load_questions
-from genie_space import load_space, ours
+from genie_space import VARIANTS, load_space, ours, variant
 from workspace import ROOT, Workspace, add_common_arguments, write_evidence
 
 DONE = ("COMPLETED", "FAILED", "CANCELLED", "QUERY_RESULT_EXPIRED")
@@ -70,10 +70,12 @@ def main() -> None:
     add_common_arguments(parser)
     parser.add_argument("--repeat", type=int, default=1, help="ask every question this many times")
     parser.add_argument("--only", help="ask only the question with this id")
+    parser.add_argument("--variant", choices=VARIANTS, default="main",
+                        help="control asks the space without instructions")
     args = parser.parse_args()
 
     ws = Workspace.connect(args)
-    title = load_space()["title"]
+    title = variant(load_space(), args.variant)["title"]
     spaces = ours(ws.cli_json(["api", "get", "/api/2.0/genie/spaces?page_size=100"])
                   .get("spaces", []), title)
     if not spaces:
@@ -99,8 +101,9 @@ def main() -> None:
                   + ("" if outcome["passed"] else f": {outcome['reason']}"))
     passed = sum(r["passed"] for r in results)
     print(f"{passed} of {len(results)} answers match the reference")
-    name = "ai-eval" if not args.only else f"ai-eval-{args.only}"
-    path = write_evidence(name, ws, {"space_id": space_id, "passed": passed,
+    name = "ai-eval" + ("" if args.variant == "main" else f"-{args.variant}") \
+        + (f"-{args.only}" if args.only else "")
+    path = write_evidence(name, ws, {"space_id": space_id, "variant": args.variant, "passed": passed,
                                      "asked": len(results), "results": results})
     print(f"Evidence: {path.relative_to(ROOT)}")
 
