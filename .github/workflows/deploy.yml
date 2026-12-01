@@ -53,12 +53,12 @@ jobs:
       - name: Rebuild structure, deploy the bundle, deliver reference files
         env:
           CLEAN: ${{ inputs.clean && '--clean' || '' }}
-        run: uv run --locked python scripts/rebuild.py --target ci $CLEAN
+        run: uv run --locked python scripts/rebuild.py --target ci --grants $CLEAN
 
-      - name: Reconcile ownership and grants with src/platform/grants.yaml
-        run: |
-          uv run --locked python scripts/reconcile_grants.py --target ci
-          uv run --locked python scripts/reconcile_grants.py --target ci --check
+      - name: Check that ownership and grants match src/platform/grants.yaml
+        # rebuild.py --grants reconciled them before deploying; a second pass
+        # must find nothing to change.
+        run: uv run --locked python scripts/reconcile_grants.py --target ci --check
 
       - name: Advance the platform clock
         if: inputs.through != ''
