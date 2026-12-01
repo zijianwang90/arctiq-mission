@@ -42,7 +42,8 @@ def variant(space: dict[str, Any], name: str) -> dict[str, Any]:
     return {**space, "title": f"{space['title']} (control, no instructions)",
             "description": "Control for the Genie evaluation: the same tables with no "
                            "instructions, example queries, or sample questions.",
-            "instructions": "", "example_queries": [], "sample_questions": []}
+            "instructions": "", "example_queries": [], "sample_questions": [],
+            "permissions": {}}
 
 
 def _id(*parts: str) -> str:
@@ -73,6 +74,12 @@ def serialized_space(space: dict[str, Any], prefix: str) -> dict[str, Any]:
             "example_question_sqls": sorted(examples, key=lambda q: q["id"]),
         }
     return serialized
+
+
+def space_acl(space: dict[str, Any]) -> dict[str, Any]:
+    return {"access_control_list": [{"group_name": group, "permission_level": level}
+                                    for group, level in sorted(space.get("permissions", {})
+                                                               .items())]}
 
 
 def ours(spaces: list[dict[str, Any]], title: str) -> list[dict[str, Any]]:
@@ -109,6 +116,10 @@ def main() -> None:
         action = "created"
         time.sleep(10)  # let the list catch up before the next run looks
     print(f"Genie space {action}: {space['title']} ({space_id})")
+    if space.get("permissions"):
+        ws.cli_json(["permissions", "update", "genie", space_id, "--json",
+                     json.dumps(space_acl(space))])
+        print(f"Granted {space['permissions']} on the space")
     name = "genie-space" if args.variant == "main" else f"genie-space-{args.variant}"
     path = write_evidence(name, ws, {"space_id": space_id, "action": action,
                                               "title": space["title"],

@@ -1,0 +1,96 @@
+# Ownership and privileges for the platform's catalogs and schemas.
+#
+# scripts/reconcile_grants.py makes the workspace match this file as the
+# platform principal: it sets owners, grants what is missing, and revokes any
+# privilege granted directly on these objects that is not listed here. A repeat
+# run changes nothing. Privileges granted on a schema apply to every table,
+# view, and volume in it, so the file stops at schemas.
+#
+# Principals are named here and resolved at run time: service principals by
+# display name to their application id, groups by name. Users are never named;
+# they get access through group membership (scripts/bootstrap_admin.py).
+#
+# The model:
+# * The platform owns the catalogs, the published `shared` schema, and the
+#   contract gate's `silver_candidate` and `shared_candidate`. Publishing is a
+#   platform step behind the gate, so Distribution cannot write its interface
+#   directly, and a pull request's pipeline runs in the gate as the platform.
+# * Each domain deployer owns its domain's internal schemas and runs its
+#   pipeline there.
+# * Finance reads Distribution only through `shared`. Nobody outside
+#   Distribution has privileges on its raw or silver schemas.
+# * Finance analysts read only Finance's gold reporting schema.
+
+principals:
+  platform: {service_principal: Arctiq GitHub Actions}
+  distribution_deployer: {service_principal: kestrel-distribution-deployer}
+  finance_deployer: {service_principal: kestrel-finance-deployer}
+  distribution_engineers: {group: distribution_engineers}
+  finance_engineers: {group: finance_engineers}
+  finance_analysts: {group: finance_analysts}
+
+catalogs:
+  kestrel_distribution:
+    owner: platform
+    grants:
+      distribution_deployer: [USE CATALOG]
+      distribution_engineers: [USE CATALOG]
+      finance_deployer: [USE CATALOG]
+      finance_engineers: [USE CATALOG]
+    schemas:
+      raw:
+        owner: distribution_deployer
+        grants:
+          distribution_deployer: [ALL PRIVILEGES]
+          distribution_engineers: [USE SCHEMA, SELECT, READ VOLUME]
+          platform: [USE SCHEMA, READ VOLUME, WRITE VOLUME]   # delivers source files
+      silver:
+        owner: distribution_deployer
+        grants:
+          distribution_deployer: [ALL PRIVILEGES]
+          distribution_engineers: [USE SCHEMA, SELECT]
+          platform: [USE SCHEMA, SELECT]   # builds and checks the published view
+      silver_candidate:
+        owner: platform   # the contract gate rebuilds a pull request's silver here
+        grants:
+          distribution_deployer: [USE SCHEMA, SELECT]
+          distribution_engineers: [USE SCHEMA, SELECT]
+      shared:
+        owner: platform
+        grants:
+          distribution_deployer: [USE SCHEMA, SELECT]
+          distribution_engineers: [USE SCHEMA, SELECT]
+          finance_deployer: [USE SCHEMA, SELECT]
+          finance_engineers: [USE SCHEMA, SELECT]
+      shared_candidate:
+        owner: platform
+        grants:
+          distribution_deployer: [USE SCHEMA, SELECT]
+          distribution_engineers: [USE SCHEMA, SELECT]
+
+  kestrel_finance:
+    owner: platform
+    grants:
+      finance_deployer: [USE CATALOG]
+      finance_engineers: [USE CATALOG]
+      finance_analysts: [USE CATALOG]
+    schemas:
+      raw:
+        owner: finance_deployer
+        grants:
+          finance_deployer: [ALL PRIVILEGES]
+          finance_engineers: [USE SCHEMA, SELECT, READ VOLUME]
+          platform: [USE SCHEMA, READ VOLUME, WRITE VOLUME]   # delivers source files
+      silver:
+        owner: finance_deployer
+        grants:
+          finance_deployer: [ALL PRIVILEGES]
+          finance_engineers: [USE SCHEMA, SELECT]
+          platform: [USE SCHEMA, SELECT]   # the gate's Finance query and checks
+      gold:
+        owner: finance_deployer
+        grants:
+          finance_deployer: [ALL PRIVILEGES]
+          finance_engineers: [USE SCHEMA, SELECT]
+          finance_analysts: [USE SCHEMA, SELECT]
+          platform: [USE SCHEMA, SELECT]   # checks the report against the reference

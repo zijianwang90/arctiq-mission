@@ -11,6 +11,11 @@ description: >-
   month, quarter, shipping region, product category, customer, and customer
   segment. Answers come from Finance's gold reporting tables.
 
+# Who may ask questions in the space. Genie runs each question with the
+# asker's own Unity Catalog privileges, so this grants no data access.
+permissions:
+  finance_analysts: CAN_RUN
+
 tables:
   - "{prefix}kestrel_finance.gold.month_end_margin"
   - "{prefix}kestrel_finance.gold.shipment_margin_lines"
