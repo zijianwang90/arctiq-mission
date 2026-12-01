@@ -50,12 +50,23 @@ def test_a_domain_deployer_can_use_the_workspace_and_sql_but_has_no_secret():
     assert "secret" not in str(body).lower()
 
 
-def test_group_membership_patch_adds_one_member():
-    from bootstrap_admin import add_member_patch
+def test_groups_are_account_groups_assigned_to_the_workspace():
+    # Unity Catalog grants accept only account groups; a workspace-local group
+    # fails with PRINCIPAL_DOES_NOT_EXIST.
+    from bootstrap_admin import workspace_assignment
 
-    assert add_member_patch("123") == {
-        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-        "Operations": [{"op": "add", "path": "members", "value": [{"value": "123"}]}]}
+    assert workspace_assignment(42) == {"principal_id": 42,
+                                        "entitlements": ["WORKSPACE_CONSUME"]}
+
+
+def test_the_finance_user_joins_only_known_groups():
+    import pytest
+    from bootstrap_admin import finance_groups
+
+    assert finance_groups("finance_analysts,finance_engineers") == \
+        ["finance_analysts", "finance_engineers"]
+    with pytest.raises(ValueError):
+        finance_groups("admins")
 
 
 def test_the_platform_principal_becomes_a_user_of_each_domain_deployer():
