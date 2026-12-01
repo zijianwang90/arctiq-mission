@@ -1,0 +1,60 @@
+# Finance's Genie space over the gold reporting tables only.
+#
+# scripts/genie_space.py renders {prefix} for the bundle target and creates or
+# updates the space by title, so the space is rebuilt from this file. The
+# example queries are trusted definitions of the metrics; none of them is a
+# question from the evaluation set in tests/ai_eval/questions.yaml.
+
+title: Kestrel Finance - Month-end margin
+description: >-
+  Ask about Kestrel's 2025 revenue, cost of goods, freight, and gross margin by
+  month, quarter, shipping region, product category, customer, and customer
+  segment. Answers come from Finance's gold reporting tables.
+
+tables:
+  - "{prefix}kestrel_finance.gold.month_end_margin"
+  - "{prefix}kestrel_finance.gold.shipment_margin_lines"
+
+instructions: |
+  * All amounts are in US dollars. The data covers calendar year 2025.
+  * Revenue is recognised when a line ships: it belongs to the month of ship_date (UTC). The month column is 'yyyy-MM'.
+  * Gross margin = revenue - cogs - freight. COGS is quantity shipped times standard unit cost.
+  * Margin percentage = SUM(gross_margin) / SUM(revenue) over the rows asked about. Never average margin_pct across rows; margin_pct is only correct for a single month, region, and category.
+  * Freight share of revenue = SUM(freight) / SUM(revenue).
+  * Show ratios as a fraction rounded to four decimals, like margin_pct, and amounts rounded to cents.
+  * Quarters are calendar quarters: Q1 is January to March 2025, Q2 April to June, Q3 July to September, Q4 October to December.
+  * "Last month" and "this month" mean the latest month in the data, MAX(month), not today's date.
+  * Region is the region of the shipping warehouse (East, South, Central, West), not the customer's location.
+  * Use gold.month_end_margin for totals by month, region, or category. Use gold.shipment_margin_lines for customers, customer segments, products, or orders.
+
+sample_questions:
+  - What was gross margin by month in 2025?
+  - Which region had the highest margin percentage in Q3 2025?
+  - Who are our top five customers by gross margin?
+
+example_queries:
+  - question: Gross margin and margin percentage by month
+    sql: |
+      SELECT month,
+             SUM(revenue) AS revenue,
+             SUM(gross_margin) AS gross_margin,
+             ROUND(SUM(gross_margin) / SUM(revenue), 4) AS margin_pct
+      FROM {prefix}kestrel_finance.gold.month_end_margin
+      GROUP BY month
+      ORDER BY month
+  - question: Margin percentage by region for Q3 2025
+    sql: |
+      SELECT region,
+             ROUND(SUM(gross_margin) / SUM(revenue), 4) AS margin_pct
+      FROM {prefix}kestrel_finance.gold.month_end_margin
+      WHERE month BETWEEN '2025-07' AND '2025-09'
+      GROUP BY region
+      ORDER BY margin_pct DESC
+  - question: Gross margin by customer
+    sql: |
+      SELECT customer_name, segment,
+             SUM(revenue) AS revenue,
+             SUM(gross_margin) AS gross_margin
+      FROM {prefix}kestrel_finance.gold.shipment_margin_lines
+      GROUP BY customer_name, segment
+      ORDER BY gross_margin DESC

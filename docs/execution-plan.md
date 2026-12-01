@@ -150,7 +150,7 @@ The demo shows two pull requests: a compatible internal rename that passes and m
 
 ### Finance AI questions
 
-- Genie space over `kestrel_finance.gold` only, with table and column descriptions, metric definitions in the instructions, and a few trusted example SQL queries. The Finance test user needs `CAN USE` on the SQL warehouse.
+- Genie space over `kestrel_finance.gold` only, with table descriptions, metric definitions in the instructions, and a few trusted example SQL queries. The Finance test user needs `CAN USE` on the SQL warehouse.
 - `tests/ai_eval/questions.yaml` holds 8 to 10 questions, each with its reference value from the generator and a tolerance. Examples: "What was gross margin in March by region?", "Which product category had the lowest margin percentage in Q2?", and "How much did freight cost us last month?".
 - `scripts/run_ai_eval.py` sends each question through the Genie Conversation API and reports pass or fail (**verify** API availability; otherwise record answers from the Genie UI in the same file).
 - Report every result, including wrong or ambiguous answers. Do not tune questions to hide failures; they are the material for the "where AI didn't help" discussion.
@@ -186,7 +186,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals the cleaning specification; quarantine equals the injected invalid rows | Done on `dev` |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | Done on `dev` |
 | 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | Done: #12 merged, #13 blocked by the workspace gate |
-| 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | |
+| 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | Done on `dev`: 20 of 20; Finance user after step 7 |
 | 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | |
 | 8 | Clean rebuild twice, diagrams, interactive presentation, rehearsal | Every runbook step has a real command and output | |
 | 8a | Interactive page, first version: FastAPI backend with whitelisted actions and a read-only mode, front end without a build step, the legacy timeline recorder, slides for the challenge and the platform design | Legacy acts replay from recorded evidence; unit tests for the backend and front-end logic | In progress on `feature/presentation-web` |
@@ -202,7 +202,7 @@ Record each result, and any fallback, in the architecture notes.
 - [ ] Create two more service principals and transfer catalog ownership to one of them.
 - [ ] Save output for the Finance test user's successful read of a shared view.
 - [x] Run a Lakeflow Declarative Pipeline with expectations on serverless compute. See [workspace evidence](architecture.md#free-edition-workspace-checks).
-- [ ] Create a Genie space and call the Genie Conversation API.
+- [x] Create a Genie space and call the Genie Conversation API.
 - [ ] Check compute quotas that could limit rehearsal.
 
 Done so far: two custom catalogs (via SQL), schema, and volume; Finance test user denied on an internal schema; local CLI authentication; bundle deployment and serverless job from the CLI and from GitHub Actions as a non-admin service principal.
