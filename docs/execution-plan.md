@@ -187,7 +187,7 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | Done on `dev` |
 | 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | Done: #12 merged, #13 blocked by the workspace gate |
 | 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | Done on `dev`: 20 of 20; Finance user after step 7 |
-| 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured || Identities created; grants and Finance user check in progress |
+| 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | Identities created; grants and Finance user check in progress |
 | 8 | Clean rebuild twice, diagrams (including a permissions diagram: who owns and who reads each catalog and schema), interactive presentation, rehearsal | Every runbook step has a real command and output | |
 | 8a | Interactive page, first version: FastAPI backend with whitelisted actions and a read-only mode, front end without a build step, the legacy timeline recorder, slides for the challenge and the platform design | Legacy acts replay from recorded evidence; unit tests for the backend and front-end logic | In progress on `feature/presentation-web` |
 
