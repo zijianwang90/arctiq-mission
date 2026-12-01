@@ -8,8 +8,10 @@ repository's view SQL and checks it three ways:
 2. **Data.** It has rows, the grain key is unique, and non-nullable columns
    have no nulls.
 3. **Consumer.** Finance's month-end query gives the same report over the
-   candidate as over the published version, and every line matches a Finance
-   order line and product.
+   candidate as over the published version, and the candidate leaves no more
+   lines without a Finance order line and product than the published version
+   does. Finance refreshes after Distribution, so newly arrived shipments are
+   unmatched in both until then; only lines the change itself breaks count.
 
 The functions need only the Python standard library and take a ``sql``
 callable that runs one statement and returns its rows, so the same gate runs
@@ -149,23 +151,32 @@ def run_gate(sql: Sql, *, contract: dict[str, Any], view_sql: str, consumer: str
     if problems:
         return finish(problems)
 
-    summary = sql(f"SELECT sum(lines), sum(unmatched) FROM "
-                  f"({consumer_sql(consumer, prefix, candidate)})")[0]
-    unmatched = int(summary[1] or 0)
-    if unmatched:
-        problems.append(f"{unmatched} candidate lines match no Finance order line or product")
+    def unmatched_lines(view: str) -> int:
+        row = sql(f"SELECT sum(lines), sum(unmatched) FROM "
+                  f"({consumer_sql(consumer, prefix, view)})")[0]
+        return int(row[1] or 0)
+
+    unmatched = unmatched_lines(candidate)
+    absolute = f"{unmatched} candidate lines match no Finance order line or product"
 
     if int(sql(exists_sql(published))[0][0]) == 0:
         result["report"] = "skipped: no published version yet"
-        return finish(problems)
+        return finish([absolute] if unmatched else [])
     try:
+        published_unmatched = unmatched_lines(published)
         diff = sql(report_diff_sql(consumer, prefix, candidate, published))[0]
     except Exception as error:  # noqa: BLE001
         # Views bind late: once a merged internal rename reaches silver, the
         # published view fails until the publish task replaces it. The pull
         # request's gate compared the report while that view still worked.
         result["report"] = f"skipped: the published version could not be read: {error}"
-        return finish(problems)
+        return finish([absolute] if unmatched else [])
+    # Finance refreshes after Distribution, so shipments that arrived since
+    # Finance's last update are unmatched in both versions. Only lines that
+    # the candidate itself leaves unmatched are a problem.
+    result["unmatched"] = {"candidate": unmatched, "published": published_unmatched}
+    if unmatched > published_unmatched:
+        problems.append(f"{absolute}, against {published_unmatched} in the published version")
     only_candidate, only_published, rows = (int(v) for v in diff)
     result["report"] = {"rows": rows, "only_candidate": only_candidate,
                         "only_published": only_published}

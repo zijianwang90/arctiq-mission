@@ -132,8 +132,10 @@ class FakeWorkspace:
     """Answers the gate's statements in order of the checks."""
 
     def __init__(self, *, columns=GOOD_COLUMNS, data=(100, 100, 0, 0, 0), unmatched=0,
-                 published=True, diff=(0, 0, 33), build_error=None, diff_error=None):
+                 published_unmatched=0, published=True, diff=(0, 0, 33), build_error=None,
+                 diff_error=None):
         self.columns, self.data, self.unmatched = columns, data, unmatched
+        self.published_unmatched = published_unmatched
         self.published, self.diff, self.build_error = published, diff, build_error
         self.diff_error = diff_error
         self.statements: list[str] = []
@@ -155,7 +157,11 @@ class FakeWorkspace:
                 raise RuntimeError(self.diff_error)
             return [list(self.diff)]
         if "unmatched" in statement:
-            return [[33, self.unmatched]]
+            if "shared_candidate" in statement:
+                return [[33, self.unmatched]]
+            if self.diff_error:
+                raise RuntimeError(self.diff_error)
+            return [[33, self.published_unmatched]]
         raise AssertionError(f"Unexpected statement: {statement}")
 
 
@@ -198,10 +204,25 @@ def test_a_changed_month_end_report_fails():
     assert result["problems"] == ["Finance's month-end report would change: 3 of 33 rows differ"]
 
 
-def test_shipments_finance_cannot_match_fail():
-    result = gate(FakeWorkspace(unmatched=4))
+def test_a_candidate_that_adds_lines_finance_cannot_match_fails():
+    result = gate(FakeWorkspace(unmatched=4, published_unmatched=1))
     assert result["problems"] == [
-        "4 candidate lines match no Finance order line or product"]
+        "4 candidate lines match no Finance order line or product, against 1 "
+        "in the published version"]
+
+
+def test_lines_finance_has_not_loaded_yet_do_not_fail_the_gate():
+    # When the clock moves, Distribution refreshes before Finance, so new
+    # shipments have no Finance order line yet in either version. Only lines
+    # the change itself leaves unmatched are a problem.
+    result = gate(FakeWorkspace(unmatched=2570, published_unmatched=2570))
+    assert result["passed"] is True
+    assert result["unmatched"] == {"candidate": 2570, "published": 2570}
+
+
+def test_without_a_published_version_every_unmatched_line_fails():
+    result = gate(FakeWorkspace(published=False, unmatched=3))
+    assert result["problems"] == ["3 candidate lines match no Finance order line or product"]
 
 
 def test_without_a_published_version_the_report_comparison_is_skipped():
