@@ -54,6 +54,13 @@ targets:
     # deploys the pipelines: only an administrator may change a pipeline's
     # owner, but the owner may set its run-as identity with the Service
     # Principal User role on that deployer.
+    # The run-as identities must read the pipeline source files, which the
+    # platform principal deploys into its own workspace folder.
+    permissions:
+      - level: CAN_VIEW
+        service_principal_name: 2625f55c-c49b-4a52-930d-1f4aabf63ef8  # kestrel-distribution-deployer
+      - level: CAN_VIEW
+        service_principal_name: a591ca97-0f0b-4ab6-ab2a-7ec08e6652ff  # kestrel-finance-deployer
     resources:
       pipelines:
         distribution:
