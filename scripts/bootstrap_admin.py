@@ -18,9 +18,11 @@ It also creates the identities that only an administrator can create:
   domain's schemas and run its pipeline;
 * the Service Principal User role for the platform principal on each, so it
   can deploy pipelines that run as them;
-* the groups distribution_engineers, finance_engineers, and finance_analysts,
-  and, with --finance-user, that user's membership of finance_analysts. The
-  user name is an argument so it never enters the repository.
+* the groups distribution_engineers, finance_engineers, and finance_analysts
+  as account groups assigned to this workspace (Unity Catalog grants accept
+  only account groups), and, with --finance-user, that user's membership of
+  the groups in --finance-groups (default finance_analysts). The user name is
+  an argument so it never enters the repository. Memberships are only added.
 
 Everything else, from catalogs to grants, is built by the platform principal
 from the repository (src/platform/grants.yaml). Creating the platform
@@ -69,9 +71,17 @@ def service_principal_body(name: str) -> dict[str, Any]:
             "entitlements": [{"value": "workspace-access"}, {"value": "databricks-sql-access"}]}
 
 
-def add_member_patch(member_id: str) -> dict[str, Any]:
-    return {"schemas": [PATCH],
-            "Operations": [{"op": "add", "path": "members", "value": [{"value": member_id}]}]}
+def workspace_assignment(principal_id: int) -> dict[str, Any]:
+    """Assigns an account group to the workspace with the least entitlement."""
+    return {"principal_id": principal_id, "entitlements": ["WORKSPACE_CONSUME"]}
+
+
+def finance_groups(value: str) -> list[str]:
+    groups = [name.strip() for name in value.split(",") if name.strip()]
+    unknown = [name for name in groups if name not in GROUPS]
+    if unknown:
+        raise ValueError(f"Not a platform group: {unknown}")
+    return groups
 
 
 def service_principal_user_rules(rules: list[dict[str, Any]], application_id: str
@@ -99,11 +109,31 @@ def ensure_service_principal(ws: Workspace, name: str) -> dict[str, Any]:
                         json.dumps(service_principal_body(name))])
 
 
-def ensure_group(ws: Workspace, name: str) -> dict[str, Any]:
-    for group in ws.cli_json(["groups", "list"]):
-        if group.get("displayName") == name:
-            return group
-    return ws.cli_json(["groups", "create", "--json", json.dumps({"displayName": name})])
+def ensure_group(ws: Workspace, account: str, workspace_id: int, name: str) -> str:
+    """An account group with this name, assigned to the workspace; returns its id."""
+    proxy = ["workspace-iam-v2"]
+    group = next((g for g in ws.cli_json(proxy + ["list-groups-proxy"])
+                  if g.get("group_name") == name), None)
+    if group is None:
+        group = ws.cli_json(proxy + ["create-group-proxy", "--group-name", name,
+                                     "--parent", f"accounts/{account}"])
+    group_id = str(group["group_id"])
+    try:
+        ws.cli_json(proxy + ["get-workspace-assignment-proxy",
+                             f"workspace-assignments/{group_id}"])
+    except RuntimeError:
+        ws.cli_json(proxy + ["create-workspace-assignment-proxy", "--parent",
+                             f"accounts/{account}/workspaces/{workspace_id}", "--json",
+                             json.dumps(workspace_assignment(int(group_id)))])
+    return group_id
+
+
+def ensure_member(ws: Workspace, group_id: str, principal_id: str) -> None:
+    proxy = ["workspace-iam-v2"]
+    members = ws.cli_json(proxy + ["list-direct-group-members-proxy", f"groups/{group_id}"])
+    if principal_id not in {str(m.get("principal_id")) for m in members or []}:
+        ws.cli_json(proxy + ["create-direct-group-member-proxy", f"groups/{group_id}",
+                             principal_id])
 
 
 def account_id(ws: Workspace) -> str:
@@ -137,7 +167,9 @@ def main() -> None:
     add_common_arguments(parser)
     parser.add_argument("--platform-principal", required=True,
                         help="application id of the platform service principal")
-    parser.add_argument("--finance-user", help="user name to add to finance_analysts")
+    parser.add_argument("--finance-user", help="user name to add to the Finance groups")
+    parser.add_argument("--finance-groups", default="finance_analysts",
+                        help="comma-separated groups for --finance-user")
     parser.add_argument("--account-id", help="account id; read from the CLI profile if omitted")
     args = parser.parse_args()
 
@@ -160,17 +192,20 @@ def main() -> None:
         domain[name] = principal["applicationId"]
         print(f"Service principal {name} ({principal['applicationId']}); "
               "the platform principal may deploy as it")
-    groups = {name: ensure_group(ws, name)["id"] for name in GROUPS}
-    print(f"Groups: {', '.join(groups)}")
+    workspace_id = ws.cli_json(["api", "get",
+                                "/api/2.1/unity-catalog/current-metastore-assignment"]
+                               )["workspace_id"]
+    groups = {name: ensure_group(ws, account, workspace_id, name) for name in GROUPS}
+    print(f"Account groups assigned to the workspace: {', '.join(groups)}")
+    joined: list[str] = []
     if args.finance_user:
         users = ws.cli_json(["users", "list", "--filter", f'userName eq "{args.finance_user}"'])
         if not users:
             raise SystemExit(f"No user {args.finance_user}")
-        group = ws.cli_json(["groups", "get", groups["finance_analysts"]])
-        if users[0]["id"] not in {m["value"] for m in group.get("members", [])}:
-            ws.cli(["groups", "patch", groups["finance_analysts"], "--json",
-                    json.dumps(add_member_patch(users[0]["id"]))])
-        print("Finance test user is a member of finance_analysts")
+        joined = finance_groups(args.finance_groups)
+        for name in joined:
+            ensure_member(ws, groups[name], users[0]["id"])
+        print(f"Finance test user is a member of {', '.join(joined)}")
     metastore = [row[:2] for row in ws.sql("SHOW GRANTS ON METASTORE")
                  if row[0] == args.platform_principal]
     path = write_evidence("bootstrap-admin", ws, {"platform_principal": args.platform_principal,
@@ -178,7 +213,7 @@ def main() -> None:
                                                   "warehouse_id": ws.warehouse_id,
                                                   "domain_principals": domain,
                                                   "groups": list(groups),
-                                                  "finance_user_added": bool(args.finance_user)})
+                                                  "finance_user_groups": joined})
     print(f"Evidence: {path.relative_to(ROOT)}")
 
 
