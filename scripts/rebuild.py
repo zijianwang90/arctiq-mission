@@ -6,6 +6,9 @@
 Every step is idempotent, so a repeat run converges on the same objects:
 
 1. create catalogs, schemas, volumes, and legacy tables with SQL;
+   with --grants, reconcile ownership and grants (src/platform/grants.yaml)
+   before deploying, because a pipeline that runs as a domain deployer can
+   only be deployed once that deployer may use its catalog;
 2. deploy the bundle;
 3. run the deliver_sources job, which regenerates the data inside Databricks,
    checks the committed checksums, and delivers the reference files;
@@ -20,6 +23,7 @@ from __future__ import annotations
 import argparse
 import time
 
+from reconcile_grants import reconcile
 from workspace import LEGACY_DIR, ROOT, Workspace, add_common_arguments, write_evidence
 
 PLATFORM = ROOT / "src" / "platform"
@@ -46,7 +50,12 @@ def main() -> None:
     add_common_arguments(parser)
     parser.add_argument("--clean", action="store_true",
                         help="drop this target's catalogs before building")
+    parser.add_argument("--grants", action="store_true",
+                        help="reconcile grants.yaml before deploying (ci only: it hands the "
+                             "schemas to the domain deployers)")
     args = parser.parse_args()
+    if args.grants and args.target != "ci":
+        parser.error("--grants applies only to the ci target")
 
     started = time.monotonic()
     ws = Workspace.connect(args)
@@ -59,6 +68,9 @@ def main() -> None:
     print("Creating catalogs, schemas, volumes, and legacy tables")
     ws.sql_file(PLATFORM / "setup.sql")
     ws.sql_file(LEGACY_DIR / "setup.sql")
+    if args.grants:
+        print("Reconciling ownership and grants")
+        reconcile(ws)
     print("Deploying the bundle")
     ws.deploy()
     print("Delivering reference files from the deliver_sources job")

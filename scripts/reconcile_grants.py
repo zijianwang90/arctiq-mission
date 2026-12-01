@@ -116,13 +116,8 @@ def current_owner(ws: Workspace, name: str, kind: str) -> str:
     return rows[0][0]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    add_common_arguments(parser)
-    parser.add_argument("--check", action="store_true", help="report differences only")
-    args = parser.parse_args()
-
-    ws = Workspace.connect(args)
+def reconcile(ws: Workspace, *, check: bool = False) -> dict[str, list[str]]:
+    """Applies grants.yaml, or with ``check`` only reports; returns the statements per object."""
     spec = load_grants()
     desired = desired_state(spec, resolve(ws, spec), ws.prefix)
     changes: dict[str, list[str]] = {}
@@ -133,16 +128,25 @@ def main() -> None:
         if statements:
             changes[name] = statements
         for statement in statements:
-            print(("Would run: " if args.check else "Ran: ") + statement)
-            if not args.check:
+            print(("Would run: " if check else "Ran: ") + statement)
+            if not check:
                 ws.sql(statement)
     count = sum(len(s) for s in changes.values())
     print(f"{len(desired)} catalogs and schemas, {count} changes"
-          + (" needed" if args.check else " made"))
-    path = write_evidence("grants-check" if args.check else "grants", ws,
-                          {"objects": len(desired), "changes": changes, "check": args.check})
+          + (" needed" if check else " made"))
+    path = write_evidence("grants-check" if check else "grants", ws,
+                          {"objects": len(desired), "changes": changes, "check": check})
     print(f"Evidence: {path.relative_to(ROOT)}")
-    if args.check and count:
+    return changes
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_common_arguments(parser)
+    parser.add_argument("--check", action="store_true", help="report differences only")
+    args = parser.parse_args()
+    changes = reconcile(Workspace.connect(args), check=args.check)
+    if args.check and changes:
         sys.exit(1)
 
 
