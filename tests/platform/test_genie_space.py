@@ -53,3 +53,21 @@ def test_timestamped_copies_are_found_and_the_oldest_is_kept():
               {"title": "Bakehouse Sales Starter Space", "create_time": "2026-11-27T00:00:00Z"},
               {"title": title, "create_time": "2026-12-01T02:07:23Z"}]
     assert [s["title"] for s in ours(spaces, title)] == [title, f"{title} 2026-12-01 02:07:30"]
+
+
+def test_the_control_space_has_the_same_tables_and_no_guidance():
+    from genie_space import variant
+
+    space = variant(load_space(), "control")
+    assert space["title"] == "Kestrel Finance - Month-end margin (control, no instructions)"
+    serialized = serialized_space(space, "dev_")
+    assert serialized["data_sources"] == serialized_space(load_space(), "dev_")["data_sources"]
+    assert "instructions" not in serialized
+    assert serialized["config"]["sample_questions"] == []
+
+
+def test_the_control_title_is_not_a_copy_of_the_main_space():
+    from genie_space import variant
+
+    main = load_space()["title"]
+    assert ours([{"title": variant(load_space(), "control")["title"]}], main) == []

@@ -37,8 +37,26 @@ What the SQL shows:
 - Customer and segment questions used `gold.shipment_margin_lines`; totals by month, region, and category used `gold.month_end_margin`.
 - Some filters are looser than needed, for example `region ILIKE '%West%'`. They are correct for these four region names but would not be for overlapping names.
 
+## Control: the same space without guidance
+
+To measure what the instructions and trusted queries contribute, `scripts/genie_space.py --variant control` builds a second space, **Kestrel Finance - Month-end margin (control, no instructions)**, over the same two tables with no instructions, example queries, or sample questions. On November 30, 2026, on `dev` as the administrator, `run_ai_eval.py --variant control --repeat 2` matched **15 of 20 answers**, against 20 of 20 with the guidance.
+
+| Question | Control result (attempt 1/2) | What Genie did |
+| --- | --- | --- |
+| `lowest_margin_category_q2` | fail/fail | `AVG(margin_pct)` over the month, region, and category rows. The category, Power Tools, was right, but the margin was 0.2353 instead of 0.2357. |
+| `freight_last_month` | fail/fail | Took "last month" from `CURRENT_DATE` (October 2026), found no rows, and answered "$0.00" and "not available", saying there were no freight expenses. |
+| `best_revenue_month` | pass/fail | The second attempt ranked single report rows instead of summing by month. It named May 2025, the right month by chance, with revenue of 412,910.22 instead of 6,008,083.59. |
+| The other seven questions | pass/pass | Same results as with the guidance. |
+
+What this shows:
+
+- **The failures are not errors.** Every wrong answer ran successfully and was stated confidently. The freight answer reports zero cost for a month with no data, which is the same kind of silent error as the original incident.
+- **Checking the label is not enough.** `best_revenue_month` attempt 2 and `lowest_margin_category_q2` named the right month and category with the wrong number. The evaluation checks the value as well, so both fail.
+- **Definitions belong in the space.** The three mistakes (averaging a ratio, a relative date, the wrong grain) are each covered by one line of the instructions, and with them all 20 answers matched. Without them, Genie needs those definitions to be in the table and column descriptions or in a metric view.
+- **Run-to-run variation.** `best_revenue_month` passed once and failed once with the same question and space.
+
 ## Limits of this evidence
 
-- The questions match the instructions closely, so a full pass shows the definitions work. It does not show how Genie handles questions the instructions do not cover. A rerun against a space without instructions would measure what the instructions contribute.
+- The questions match the instructions closely, so a full pass shows the definitions work. It does not show how Genie handles questions the instructions do not cover. The control run above measures what the instructions contribute for these 10 questions only.
 - The run used the administrator on `dev`. Running as the Finance test user on `ci` needs the grants from step 7.
 - Genie is not deterministic. Two runs per question all passed, which is a small sample.
