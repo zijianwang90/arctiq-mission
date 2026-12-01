@@ -1,6 +1,6 @@
 """What a user may read follows from grants.yaml and the user's groups."""
 
-from check_permissions import PROBES, expected_access, outcome
+from check_permissions import PROBES, expected_access, outcome, redact
 from reconcile_grants import load_grants
 
 
@@ -27,3 +27,10 @@ def test_outcomes_tell_denials_from_other_errors():
     assert outcome("[INSUFFICIENT_PERMISSIONS] User does not have USE SCHEMA") == "denied"
     assert outcome("PERMISSION_DENIED: User does not have USE CATALOG on Catalog") == "denied"
     assert outcome("[TABLE_OR_VIEW_NOT_FOUND] x") == "error"
+
+
+def test_the_user_name_is_removed_from_error_messages():
+    error = "Principal 'someone@example.com' does not have USE CATALOG on Catalog 'x'."
+    assert redact(error, "someone@example.com") == \
+        "Principal '<signed-in user>' does not have USE CATALOG on Catalog 'x'."
+    assert redact(None, "someone@example.com") is None

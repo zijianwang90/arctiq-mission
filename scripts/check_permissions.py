@@ -57,6 +57,11 @@ def outcome(error: str | None) -> str:
     return "denied" if any(marker in error for marker in DENIED) else "error"
 
 
+def redact(error: str | None, user: str) -> str | None:
+    """Databricks names the principal in a denial; the evidence keeps only the reason."""
+    return error.replace(user, "<signed-in user>") if error else error
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     add_common_arguments(parser)
@@ -75,7 +80,7 @@ def main() -> None:
             ws.sql(f"SELECT 1 FROM {name} LIMIT 1")
             error = None
         except RuntimeError as failure:
-            error = str(failure).splitlines()[-1]
+            error = redact(str(failure).splitlines()[-1], me["userName"])
         found = outcome(error)
         want = "allowed" if expected[schema] else "denied"
         ok = found == want

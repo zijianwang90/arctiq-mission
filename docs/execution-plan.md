@@ -54,7 +54,7 @@ The brief favours a small, well-designed platform over a large one. The scope be
 | `Arctiq GitHub Actions` (existing) | Service principal | Platform deployer: catalogs, schemas, volumes, grant reconciliation. |
 | `kestrel-distribution-deployer` | Service principal | Owns Distribution objects, runs the Distribution pipeline and publish job. |
 | `kestrel-finance-deployer` | Service principal | Owns Finance objects and runs the Finance pipeline. |
-| Finance test user | User, member of `finance_analysts` | Permission checks and Genie questions. |
+| Finance test user | User, member of `finance_analysts`, and of `finance_engineers` for the engineer check | Permission checks and Genie questions. |
 
 Per-domain service principals make domain ownership real rather than nominal: Distribution's identity cannot alter Finance objects, and the reverse. **Verify** that Free Edition allows three service principals. The fallback is one deployer with documented limits.
 
@@ -186,8 +186,8 @@ The data path comes first because the contract gate, the report, and Genie all d
 | 3 | Distribution pipeline (raw to silver), quarantine, publish job for `shared.shipments_v1` | Silver equals the cleaning specification; quarantine equals the injected invalid rows | Done on `dev` |
 | 4 | Finance pipeline (raw to silver to gold) | Report equals the reference answers to the cent, checked automatically | Done on `dev` |
 | 5 | Contract YAML, `check_contract.py`, `ci.yml`, `deploy.yml`, ruleset on `main`, two rename pull requests | Breaking rename cannot merge; compatible rename merges; report unchanged | Done: #12 merged, #13 blocked by the workspace gate |
-| 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | Done on `dev`: 20 of 20; Finance user after step 7 |
-| 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | Identities created; grants and Finance user check in progress |
+| 6 | Genie space, instructions, trusted queries, evaluation set and runner | Results recorded, including failures | Done on `dev`: 20 of 20; on `ci` the Finance test user's question matched the reference |
+| 7 | Groups, service principals, `bootstrap_admin.sh`, `grants.yaml`, `reconcile_grants.py`, ownership transfer, Finance test user checks | Repeat reconciliation reports zero changes; read and denial captured | Done on `ci`: reconciliation 0 changes; analyst and engineer checks 8 of 8 |
 | 8 | Clean rebuild twice, diagrams (including a permissions diagram: who owns and who reads each catalog and schema), interactive presentation, rehearsal | Every runbook step has a real command and output | |
 | 8a | Interactive page, first version: FastAPI backend with whitelisted actions and a read-only mode, front end without a build step, the legacy timeline recorder, slides for the challenge and the platform design | Legacy acts replay from recorded evidence; unit tests for the backend and front-end logic | In progress on `feature/presentation-web` |
 
