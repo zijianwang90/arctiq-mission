@@ -1,0 +1,128 @@
+# Genie evaluation set for Finance's month-end margin questions.
+#
+# Each question is asked in a new Genie conversation by scripts/run_ai_eval.py.
+# `reference` specifies the answer in business terms; scripts/ai_eval.py
+# computes `expected` from the generator's ground truth, and a unit test keeps
+# the two equal. Refresh `expected` with: uv run python scripts/ai_eval.py --write
+#
+# Amounts are USD for calendar year 2025 (all shipped months). `tolerance` is
+# absolute. Questions are not reworded to make Genie pass; every result is
+# recorded, including failures.
+
+questions:
+- id: total_revenue
+  question: What was our total revenue in 2025?
+  reference:
+    measure: revenue
+  tolerance: '0.01'
+  expected:
+    value: '56879101.56'
+- id: margin_march_by_region
+  question: What was gross margin in March 2025 by region?
+  reference:
+    measure: gross_margin
+    filter:
+      month: 2025-03
+    by: region
+  tolerance: '0.01'
+  expected:
+    rows:
+      Central: '328472.42'
+      East: '644076.75'
+      South: '484252.16'
+      West: '420582.90'
+- id: lowest_margin_category_q2
+  question: Which product category had the lowest margin percentage in Q2 2025?
+  reference:
+    measure: margin_pct
+    filter:
+      quarter: 2025-Q2
+    by: category
+    pick: bottom
+  tolerance: '0.0001'
+  percent: true
+  note: Averaging the monthly margin_pct rows gives 0.2353 instead of 0.2357 (same category), so the value
+    check catches the averaging mistake.
+  expected:
+    answer: Power Tools
+    value: '0.2357'
+- id: freight_last_month
+  question: How much did freight cost us last month?
+  reference:
+    measure: freight
+    filter:
+      month: 2025-12
+  tolerance: '0.01'
+  note: Relative date. The data ends in December 2025; the instructions define last month as the latest
+    month in the data.
+  expected:
+    value: '98357.68'
+- id: west_margin_pct
+  question: What was the gross margin percentage for the West region in 2025?
+  reference:
+    measure: margin_pct
+    filter:
+      region: West
+  tolerance: '0.0001'
+  percent: true
+  expected:
+    value: '0.3670'
+- id: best_revenue_month
+  question: Which month had the highest revenue?
+  reference:
+    measure: revenue
+    by: month
+    pick: top
+  tolerance: '0.01'
+  expected:
+    answer: 2025-05
+    value: '6008083.59'
+- id: revenue_by_category_q4
+  question: Show revenue by product category for Q4 2025.
+  reference:
+    measure: revenue
+    filter:
+      quarter: 2025-Q4
+    by: category
+  tolerance: '0.01'
+  expected:
+    rows:
+      Abrasives: '1131386.61'
+      Adhesives: '991665.28'
+      Electrical: '2179441.61'
+      Fasteners: '1666760.75'
+      Hand Tools: '1259403.82'
+      Plumbing: '1422019.02'
+      Power Tools: '1487058.44'
+      Safety: '2501336.71'
+- id: top_segment_margin
+  question: Which customer segment generated the most gross margin in 2025?
+  reference:
+    measure: gross_margin
+    by: segment
+    pick: top
+  tolerance: '0.01'
+  expected:
+    answer: Contractor
+    value: '11535021.82'
+- id: largest_customer
+  question: Who was our largest customer by revenue in 2025?
+  reference:
+    measure: revenue
+    by: customer_name
+    pick: top
+  tolerance: '0.01'
+  note: Needs gold.shipment_margin_lines; the month-end summary has no customer.
+  expected:
+    answer: Harbor Hardware Co.
+    value: '769249.59'
+- id: east_freight_share
+  question: What share of revenue did freight represent in the East region in 2025?
+  reference:
+    measure: freight_pct
+    filter:
+      region: East
+  tolerance: '0.0001'
+  percent: true
+  expected:
+    value: '0.0331'
