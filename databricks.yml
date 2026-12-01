@@ -49,6 +49,19 @@ targets:
     mode: development
     variables:
       catalog_prefix: ""
+    # Each domain's pipeline runs as, and owns its tables as, that domain's
+    # deployer (scripts/bootstrap_admin.py). The platform principal may assign
+    # them because it has the Service Principal User role on both.
+    resources:
+      pipelines:
+        distribution:
+          permissions:
+            - level: IS_OWNER
+              service_principal_name: 2625f55c-c49b-4a52-930d-1f4aabf63ef8  # kestrel-distribution-deployer
+        finance:
+          permissions:
+            - level: IS_OWNER
+              service_principal_name: a591ca97-0f0b-4ab6-ab2a-7ec08e6652ff  # kestrel-finance-deployer
   # A pull request's contract gate: its Distribution pipeline and candidate
   # view run against the ci catalogs' landing files, but write only to
   # silver_candidate and shared_candidate. Published objects are only read.

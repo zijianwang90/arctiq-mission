@@ -71,3 +71,11 @@ def test_the_control_title_is_not_a_copy_of_the_main_space():
 
     main = load_space()["title"]
     assert ours([{"title": variant(load_space(), "control")["title"]}], main) == []
+
+
+def test_finance_analysts_may_run_the_space_and_the_control_grants_nothing():
+    from genie_space import space_acl, variant
+
+    assert space_acl(load_space()) == {"access_control_list": [
+        {"group_name": "finance_analysts", "permission_level": "CAN_RUN"}]}
+    assert space_acl(variant(load_space(), "control")) == {"access_control_list": []}

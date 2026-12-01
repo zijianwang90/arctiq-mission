@@ -55,6 +55,11 @@ jobs:
           CLEAN: ${{ inputs.clean && '--clean' || '' }}
         run: uv run --locked python scripts/rebuild.py --target ci $CLEAN
 
+      - name: Reconcile ownership and grants with src/platform/grants.yaml
+        run: |
+          uv run --locked python scripts/reconcile_grants.py --target ci
+          uv run --locked python scripts/reconcile_grants.py --target ci --check
+
       - name: Advance the platform clock
         if: inputs.through != ''
         env:
@@ -66,6 +71,9 @@ jobs:
 
       - name: Refresh Finance
         run: databricks bundle run --target ci finance_refresh
+
+      - name: Create or update Finance's Genie space
+        run: uv run --locked python scripts/genie_space.py --target ci
 
       - name: Check silver and the report against the reference
         if: inputs.through != ''
