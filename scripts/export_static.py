@@ -2,7 +2,7 @@
 
     uv run python scripts/export_static.py --target dev --out dist/site
 
-The copy contains the page and the recorded timeline, with no API and no
+The copy contains the page, the recorded timeline, and the access model, with no API and no
 actions. It refuses evidence recorded from an uncommitted tree, so every
 published figure traces back to a commit. Databricks run links are removed by
 default: they expose the workspace address and only open for its users.
@@ -21,6 +21,7 @@ from typing import Any
 from workspace import EVIDENCE, ROOT, git_commit
 
 sys.path.insert(0, str(ROOT / "web"))
+from presentation.grants import access_model  # noqa: E402
 from presentation.timeline import legacy_timeline  # noqa: E402
 
 STATIC = ROOT / "web" / "static"
@@ -67,6 +68,8 @@ def build_site(*, evidence_dir: Path, static_dir: Path, out: Path, commit: str,
     data.mkdir(exist_ok=True)
     (data / "timeline-legacy.json").write_text(json.dumps(timeline, indent=2) + "\n",
                                                encoding="utf-8")
+    (data / "grants.json").write_text(json.dumps(access_model(), indent=2) + "\n",
+                                      encoding="utf-8")
     build = {
         "read_only": True,
         "target": "recorded snapshot",

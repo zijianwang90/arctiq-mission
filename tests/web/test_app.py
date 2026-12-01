@@ -106,3 +106,9 @@ def test_busy_runner_returns_conflict(evidence, static):
     assert api.post("/api/actions/check_report", json={"through": "2025-11-30"}).status_code == 202
     assert api.post("/api/actions/check_report", json={"through": "2025-11-30"}).status_code == 409
     release.set()
+
+
+def test_grants_are_served_as_the_access_model(evidence, static):
+    body = client(evidence, static).get("/api/grants").json()
+    assert {p["key"] for p in body["principals"]} >= {"finance_engineers", "finance_analysts"}
+    assert len(body["objects"]) == 10

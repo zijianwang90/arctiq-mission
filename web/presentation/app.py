@@ -9,6 +9,7 @@ from fastapi import Body, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from .actions import ActionBusy, ActionError, ActionRunner
+from .grants import access_model
 from .timeline import TimelineError, timeline
 
 SYSTEMS = ("legacy",)
@@ -30,6 +31,10 @@ def create_app(*, evidence_dir: Path, static_dir: Path, runner: ActionRunner, re
             return timeline(evidence_dir, system)
         except TimelineError as error:
             raise HTTPException(500, str(error)) from error
+
+    @app.get("/api/grants")
+    def get_grants() -> dict[str, Any]:
+        return access_model()
 
     @app.post("/api/actions/{name}", status_code=202)
     def start_action(name: str, params: dict[str, Any] = Body(default={})) -> dict[str, str]:
