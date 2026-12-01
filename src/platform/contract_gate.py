@@ -12,6 +12,9 @@ repository's view SQL and checks it three ways:
    lines without a Finance order line and product than the published version
    does. Finance refreshes after Distribution, so newly arrived shipments are
    unmatched in both until then; only lines the change itself breaks count.
+   On the first publication after a clean rebuild, Finance has not built the
+   tables its query reads, because its pipeline reads the published view; the
+   consumer check is skipped then, and only then.
 
 The functions need only the Python standard library and take a ``sql``
 callable that runs one statement and returns its rows, so the same gate runs
@@ -103,6 +106,12 @@ def consumer_sql(consumer: str, prefix: str, shipments: str) -> str:
     return render(consumer, {"prefix": prefix, "shipments": shipments})
 
 
+def consumer_inputs(consumer: str, prefix: str) -> list[str]:
+    """The catalog tables Finance's query reads, besides the interface itself."""
+    return [prefix + name for name in
+            re.findall(r"\{prefix\}([a-z_]+\.[a-z_]+\.[a-z_]+)", strip_comments(consumer))]
+
+
 def report_diff_sql(consumer: str, prefix: str, candidate: str, published: str) -> str:
     """One row: report rows only in the candidate, only in the published version, and in total."""
     return (f"WITH candidate AS ({consumer_sql(consumer, prefix, candidate)}),\n"
@@ -151,6 +160,20 @@ def run_gate(sql: Sql, *, contract: dict[str, Any], view_sql: str, consumer: str
     if problems:
         return finish(problems)
 
+    def exists(table: str) -> bool:
+        return int(sql(exists_sql(table))[0][0]) > 0
+
+    has_published = exists(published)
+    missing = [table for table in consumer_inputs(consumer, prefix) if not exists(table)]
+    if missing:
+        if has_published:
+            return finish([f"Finance's inputs are missing: {', '.join(missing)}"])
+        # A clean rebuild publishes the interface before Finance's pipeline,
+        # which reads it, has built its tables. No Finance report exists yet.
+        result["report"] = ("skipped: no published version yet, and Finance has not built "
+                            + ", ".join(missing))
+        return finish([])
+
     def unmatched_lines(view: str) -> int:
         row = sql(f"SELECT sum(lines), sum(unmatched) FROM "
                   f"({consumer_sql(consumer, prefix, view)})")[0]
@@ -159,7 +182,7 @@ def run_gate(sql: Sql, *, contract: dict[str, Any], view_sql: str, consumer: str
     unmatched = unmatched_lines(candidate)
     absolute = f"{unmatched} candidate lines match no Finance order line or product"
 
-    if int(sql(exists_sql(published))[0][0]) == 0:
+    if not has_published:
         result["report"] = "skipped: no published version yet"
         return finish([absolute] if unmatched else [])
     try:

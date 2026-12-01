@@ -10,6 +10,7 @@ from contract_gate import (
     candidate_name,
     columns_sql,
     conformance,
+    consumer_inputs,
     consumer_sql,
     data_check_sql,
     data_problems,
@@ -133,7 +134,8 @@ class FakeWorkspace:
 
     def __init__(self, *, columns=GOOD_COLUMNS, data=(100, 100, 0, 0, 0), unmatched=0,
                  published_unmatched=0, published=True, diff=(0, 0, 33), build_error=None,
-                 diff_error=None):
+                 diff_error=None, missing=()):
+        self.missing = set(missing)
         self.columns, self.data, self.unmatched = columns, data, unmatched
         self.published_unmatched = published_unmatched
         self.published, self.diff, self.build_error = published, diff, build_error
@@ -149,7 +151,12 @@ class FakeWorkspace:
         if "information_schema.columns" in statement:
             return self.columns
         if "information_schema.tables" in statement:
-            return [[1 if self.published else 0]]
+            name = statement.split("table_name = '")[1].split("'")[0]
+            if name in self.missing:
+                return [[0]]
+            if name == "shipments_v1":
+                return [[1 if self.published else 0]]
+            return [[1]]
         if "count(DISTINCT" in statement:
             return [list(self.data)]
         if "EXCEPT ALL" in statement:
@@ -246,3 +253,32 @@ def test_a_published_view_that_no_longer_binds_does_not_block_its_repair():
 def test_an_unreadable_published_view_still_requires_the_other_checks():
     result = gate(FakeWorkspace(diff_error="UNRESOLVED_COLUMN", unmatched=2))
     assert result["passed"] is False
+
+
+def test_consumer_inputs_are_the_tables_the_finance_query_reads():
+    assert consumer_inputs(CONSUMER_SQL, "dev_") == [
+        "dev_kestrel_finance.silver.order_lines", "dev_kestrel_finance.silver.products"]
+
+
+def test_the_first_publication_before_finance_has_built_skips_the_consumer_check():
+    # A clean rebuild publishes shipments_v1 before Finance's pipeline, which
+    # reads it, has created its tables. No Finance report exists to break yet.
+    workspace = FakeWorkspace(published=False, missing={"order_lines", "products"})
+    result = gate(workspace)
+    assert result["passed"] is True
+    assert result["report"] == ("skipped: no published version yet, and Finance has not built "
+                                "kestrel_finance.silver.order_lines, "
+                                "kestrel_finance.silver.products")
+    assert not any("unmatched" in s for s in workspace.statements)
+
+
+def test_the_first_publication_still_checks_the_contract_and_data():
+    result = gate(FakeWorkspace(published=False, missing={"order_lines"}, data=(0, 0, 0, 0, 0)))
+    assert result["problems"] == ["the candidate has no rows"]
+
+
+def test_missing_finance_tables_fail_once_a_version_is_published():
+    result = gate(FakeWorkspace(missing={"order_lines"}))
+    assert result["passed"] is False
+    assert result["problems"] == [
+        "Finance's inputs are missing: kestrel_finance.silver.order_lines"]
