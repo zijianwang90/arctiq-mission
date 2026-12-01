@@ -74,3 +74,11 @@ test("frame ids are unique so the URL can point at a frame", () => {
   const ids = buildFrames(TIMELINE).map((f) => f.id);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test("the design act shows the permissions drawn from grants.yaml, then the two Finance roles", () => {
+  const ids = buildFrames(TIMELINE).filter((f) => f.act === "design").map((f) => f.id);
+  assert.deepEqual(ids, ["ownership", "controls", "permissions", "roles", "determinism"]);
+  const frames = buildFrames(TIMELINE);
+  assert.equal(frames.find((f) => f.id === "permissions").diagram, "permissions");
+  assert.equal(frames.find((f) => f.id === "roles").diagram, "roles");
+});

@@ -81,6 +81,25 @@ const SLIDES = {
       "Publishing is a separate job that runs only after the gate passes; a breaking change needs a new version.",
     ],
   },
+  permissions: {
+    act: "design",
+    kicker: "New platform · Permissions",
+    title: "Who owns and who reads each schema",
+    lead: "Drawn from src/platform/grants.yaml, the file the reconciler applies on every deployment. A repeat run finds nothing to change.",
+    diagram: "permissions",
+    points: [],
+  },
+  roles: {
+    act: "design",
+    kicker: "New platform · Two kinds of Finance user",
+    title: "Engineers build Finance's data; analysts read its reports",
+    lead: "Users get access only through groups. Neither group can see Distribution's internal tables.",
+    diagram: "roles",
+    points: [
+      "Checked on December 1, 2026 as the Finance test user, not as an administrator: 8 of 8 schemas behaved as grants.yaml says in each group, and Genie answered the 2025 revenue question correctly.",
+      "A new group membership took about 13 minutes to apply in Unity Catalog, so a permission check after a membership change waits and retries.",
+    ],
+  },
   determinism: {
     act: "design",
     kicker: "New platform · Evidence you can rerun",
@@ -142,7 +161,8 @@ export function buildFrames(timeline) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("controls"), slide("determinism"));
+  frames.push(slide("ownership"), slide("controls"), slide("permissions"), slide("roles"),
+    slide("determinism"));
 
   for (const act of ACTS.filter((a) => !a.ready)) {
     frames.push({

@@ -122,3 +122,10 @@ def test_refuses_a_page_built_from_an_uncommitted_tree(evidence, static, tmp_pat
     with pytest.raises(ExportError, match="page"):
         build_site(evidence_dir=evidence, static_dir=static, out=tmp_path / "site",
                    commit="def5678-dirty", exported_at="t")
+
+
+def test_the_access_model_is_written_for_the_permissions_diagram(evidence, static, tmp_path):
+    out = tmp_path / "site"
+    build(evidence, static, out)
+    model = json.loads((out / "data" / "grants.json").read_text())
+    assert len(model["objects"]) == 10

@@ -3,13 +3,14 @@
 import { freightSeries, renderFreightChart } from "./chart.js";
 import { formatDate, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
+import { accessMatrix, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
 const escape = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const state = { frames: [], index: 0, health: { read_only: true, target: "replay" } };
+const state = { frames: [], index: 0, health: { read_only: true, target: "replay" }, grants: null };
 
 // Data ---------------------------------------------------------------------
 
@@ -34,6 +35,14 @@ async function loadTimeline() {
   } catch {
     // A static copy of the page ships the recorded timeline as a file.
     return getJson("data/timeline-legacy.json").catch(() => ({ stops: [] }));
+  }
+}
+
+async function loadGrants() {
+  try {
+    return await getJson("api/grants");
+  } catch {
+    return getJson("data/grants.json").catch(() => null);
   }
 }
 
@@ -63,6 +72,86 @@ const DIAGRAMS = {
     </div>`,
 };
 
+const PRINCIPAL_LABELS = {
+  platform: ["Platform", "CI service principal"],
+  distribution_deployer: ["Distribution", "deployer"],
+  finance_deployer: ["Finance", "deployer"],
+  distribution_engineers: ["Distribution", "engineers"],
+  finance_engineers: ["Finance", "engineers"],
+  finance_analysts: ["Finance", "analysts"],
+};
+const LEVELS = {
+  owns: "Owns",
+  reads: "Reads",
+  delivers: "Delivers files",
+  none: "—",
+};
+const SCHEMA_NOTES = {
+  raw: "source files and raw tables",
+  silver: "cleaned internal tables",
+  silver_candidate: "gate: a pull request's silver",
+  shared: "published interface",
+  shared_candidate: "gate: candidate interface",
+  gold: "month-end reporting",
+};
+
+function principalHeader(principal) {
+  const [name, role] = PRINCIPAL_LABELS[principal.key] ?? [principal.name, principal.kind];
+  const kind = principal.kind === "group" ? "group" : "service principal";
+  return `<th scope="col" title="${escape(principal.name)} (${kind})"><span>${escape(name)}</span><small>${escape(role)}</small></th>`;
+}
+
+function permissionsDiagram(model) {
+  if (!model) return `<p class="note">The access model could not be loaded.</p>`;
+  const matrix = accessMatrix(model);
+  const label = (key) => (PRINCIPAL_LABELS[key] ?? [key, ""]).join(" ");
+  const body = matrix.catalogs.map((catalog) => `
+    <tr class="catalog-row"><th scope="rowgroup" colspan="${matrix.principals.length + 1}">
+      <code>${escape(catalog.name)}</code> <small>catalog owned by ${escape(label(catalog.owner))}</small></th></tr>
+    ${catalog.rows.map((row) => `
+      <tr class="${row.schema === "shared" ? "interface" : ""}">
+        <th scope="row"><code>${escape(row.schema)}</code><small>${escape(SCHEMA_NOTES[row.schema] ?? "")}</small></th>
+        ${row.cells.map((level) => `<td class="access ${level}">${LEVELS[level]}</td>`).join("")}
+      </tr>`).join("")}`).join("");
+  return `
+    <div class="permissions-wrap">
+      <table class="permissions" aria-label="Access to each schema by principal, from grants.yaml">
+        <thead><tr><th scope="col">Schema</th>${matrix.principals.map(principalHeader).join("")}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+      <p class="legend permissions-legend">
+        <span class="access owns">Owns</span> builds and changes it
+        <span class="access reads">Reads</span> SELECT through USE CATALOG and USE SCHEMA
+        <span class="access delivers">Delivers files</span> writes source files into the landing volume
+      </p>
+    </div>`;
+}
+
+function rolesDiagram(model) {
+  if (!model) return `<p class="note">The access model could not be loaded.</p>`;
+  const schemas = model.objects.filter((o) => o.schema !== null).map((o) => `${o.catalog}.${o.schema}`);
+  const card = (key, title, purpose) => {
+    const allowed = new Set(readable(model, key));
+    const items = schemas.map((name) => {
+      const ok = allowed.has(name);
+      return `<li class="${ok ? "status-good" : "status-muted"}"><span class="icon" aria-hidden="true">${ok ? "✓" : "✕"}</span> <code>${escape(name)}</code> <span class="visually-hidden">${ok ? "readable" : "denied"}</span></li>`;
+    }).join("");
+    return `<div class="card role-card"><h2>${title}</h2><p class="sub">${purpose}</p>
+      <p class="role-count">${allowed.size} of ${schemas.length} schemas readable</p><ul class="role-list">${items}</ul></div>`;
+  };
+  return `<div class="roles">
+    ${card("finance_engineers", "Finance engineers", "Build and debug Finance's pipeline: their own raw, silver, and gold, and Distribution's published interface.")}
+    ${card("finance_analysts", "Finance analysts", "Read the month-end reporting tables and ask Genie about them.")}
+  </div>`;
+}
+
+const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram };
+
+function renderDiagram(name) {
+  if (!name) return "";
+  return DYNAMIC_DIAGRAMS[name] ? DYNAMIC_DIAGRAMS[name](state.grants) : DIAGRAMS[name];
+}
+
 function renderSlide(frame) {
   const titleSlide = frame.id === "title" ? " title-slide" : "";
   return `
@@ -70,7 +159,7 @@ function renderSlide(frame) {
       <p class="kicker">${escape(frame.kicker)}</p>
       <h1>${escape(frame.title)}</h1>
       ${frame.lead ? `<p class="lead">${escape(frame.lead)}</p>` : ""}
-      ${frame.diagram ? DIAGRAMS[frame.diagram] : ""}
+      ${renderDiagram(frame.diagram)}
       ${renderPoints(frame.points)}
       ${frame.upcoming ? `<span class="upcoming-badge">In progress</span>` : ""}
     </section>`;
@@ -298,6 +387,7 @@ async function main() {
   mode.textContent = label.text;
   mode.classList.toggle("live", label.live);
 
+  state.grants = await loadGrants();
   state.frames = buildFrames(await loadTimeline());
   show(indexOfHash());
 

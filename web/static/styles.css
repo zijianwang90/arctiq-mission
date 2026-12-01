@@ -291,3 +291,31 @@ details.ledger summary { cursor: pointer; color: var(--text-secondary); }
 @media print {
   .topbar, .footer, .operator { display: none; }
 }
+
+/* Permissions ------------------------------------------------------------- */
+.permissions-wrap { margin: 20px 0 8px; overflow-x: auto; }
+.permissions { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.permissions th, .permissions td { padding: 7px 10px; border-bottom: 1px solid var(--grid); text-align: left; }
+.permissions thead th { vertical-align: bottom; font-weight: 600; }
+.permissions thead th span, .permissions thead th small,
+.permissions tbody th small { display: block; }
+.permissions small { color: var(--text-muted); font-weight: 400; font-size: 0.82em; }
+.permissions .catalog-row th { padding-top: 16px; background: none; border-bottom: 2px solid var(--border); }
+.permissions .catalog-row small { display: inline; margin-left: 8px; }
+.permissions tr.interface > th code { color: var(--accent); font-weight: 650; }
+.access { white-space: nowrap; }
+td.access { text-align: center; }
+.access.owns { background: var(--accent); color: #fff; font-weight: 600; }
+.access.reads { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); }
+.access.delivers { box-shadow: inset 0 0 0 1px var(--accent); }
+.access.none { color: var(--text-muted); }
+.permissions td.access { border: 2px solid var(--surface-0); border-radius: 6px; }
+.permissions-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; }
+.permissions-legend .access { padding: 2px 8px; border-radius: 4px; font-size: 0.85em; }
+
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 20px 0 8px; }
+.role-count { font-weight: 600; margin: 4px 0 8px; }
+.role-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.role-list .status-good .icon { color: var(--status-good); }
+.status-muted { color: var(--text-muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
