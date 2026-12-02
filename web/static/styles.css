@@ -319,3 +319,18 @@ td.access { text-align: center; }
 .role-list .status-good .icon { color: var(--status-good); }
 .status-muted { color: var(--text-muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Data flow --------------------------------------------------------------- */
+.flow { list-style: none; padding: 0; margin: 20px 0 8px; display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 22px; }
+.flow-stage { position: relative; background: var(--surface-1); border: 1px solid var(--border);
+              border-radius: var(--radius); padding: 12px 14px; font-size: 0.9rem; }
+.flow-stage:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 40%;
+                                      color: var(--text-muted); font-size: 1.1rem; }
+.flow-stage.gate { border: 2px solid var(--accent); }
+.flow-stage h2 { font-size: 1rem; margin: 2px 0 6px; }
+.flow-step { margin: 0; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.flow-what { margin: 0 0 8px; color: var(--text-secondary); }
+.flow-identity { margin: 0 0 6px; }
+.flow-touches { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 0.85rem; }
+.flow-touches .access { display: inline-block; min-width: 6.5em; padding: 1px 6px; border-radius: 4px; text-align: center; font-size: 0.85em; }
