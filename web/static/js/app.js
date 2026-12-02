@@ -2,7 +2,7 @@
 
 import { freightSeries, renderFreightChart } from "./chart.js";
 import { FLOW } from "./flow.js";
-import { formatDate, formatSignedUsd, formatUsd } from "./format.js";
+import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
 import { accessMatrix, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
@@ -30,13 +30,27 @@ async function loadHealth() {
   }
 }
 
-async function loadTimeline() {
+async function loadTimeline(system = "legacy") {
   try {
-    return await getJson("api/timeline/legacy");
+    return await getJson(`api/timeline/${system}`);
   } catch {
     // A static copy of the page ships the recorded timeline as a file.
-    return getJson("data/timeline-legacy.json").catch(() => ({ stops: [] }));
+    return getJson(`data/timeline-${system}.json`).catch(() => ({ stops: [] }));
   }
+}
+
+async function loadGenie() {
+  try {
+    return await getJson("api/genie");
+  } catch {
+    return getJson("data/genie.json").catch(() => ({ main: null, control: null }));
+  }
+}
+
+async function loadFrames() {
+  const [legacy, platform, genie] = await Promise.all([
+    loadTimeline("legacy"), loadTimeline("platform"), loadGenie()]);
+  return buildFrames(legacy, { platform, genie });
 }
 
 async function loadGrants() {
@@ -161,7 +175,58 @@ function flowDiagram() {
   return `<ol class="flow" aria-label="Data flow from source files to Genie, with the identity that runs each step">${stages}</ol>`;
 }
 
-const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram };
+// From data/generated/defects.csv with the default seed (20251231); the
+// silver check compares the pipeline's output with exactly these outcomes.
+const DEFECTS = [
+  ["Distribution", "ship_date as MM/DD/YYYY", 2862, "Recovered: parsed"],
+  ["Distribution", "Freight as a string such as \"$1,234.50\"", 2746, "Recovered: cast to decimal"],
+  ["Distribution", "ship_date as a local timestamp with an offset", 1626, "Recovered: converted to UTC first"],
+  ["Distribution", "Stale earlier version of a shipment event", 1154, "Removed: latest event_time wins"],
+  ["Distribution", "Exact replay of a shipment event", 1133, "Removed: deduplicated"],
+  ["Distribution", "Zero or negative quantity", 563, "Quarantined: non_positive_quantity"],
+  ["Finance", "SKU in lower case or padded", 1469, "Recovered: trimmed and upper-cased"],
+];
+
+function defectsDiagram() {
+  const total = DEFECTS.reduce((sum, row) => sum + row[2], 0);
+  return `
+    <table class="defects">
+      <thead><tr><th>Domain</th><th>Defect in the raw files</th><th class="num">Rows</th><th>Outcome in silver</th></tr></thead>
+      <tbody>${DEFECTS.map(([domain, defect, rows, outcome]) => `
+        <tr><td>${domain}</td><td>${escape(defect)}</td><td class="num">${rows.toLocaleString("en-US")}</td><td>${escape(outcome)}</td></tr>`).join("")}
+      </tbody>
+      <tfoot><tr><th colspan="2">Injected defects</th><td class="num">${total.toLocaleString("en-US")}</td>
+        <td><span class="status-good"><span class="icon" aria-hidden="true">✓</span></span> 56,337 shipments and 563 quarantined rows match the specification</td></tr></tfoot>
+    </table>`;
+}
+
+// Recorded by scripts/check_permissions.py as the Finance test user on ci;
+// the user name is redacted by the script.
+const DENIAL_CHECKS = [
+  ["finance_analysts", "kestrel_finance.gold.month_end_margin", "allowed", ""],
+  ["finance_analysts", "kestrel_distribution.shared.shipments_v1", "denied",
+   "does not have USE CATALOG on Catalog 'kestrel_distribution'"],
+  ["finance_engineers", "kestrel_distribution.shared.shipments_v1", "allowed", ""],
+  ["finance_engineers", "kestrel_distribution.silver.shipments", "denied",
+   "does not have USE SCHEMA on Schema 'kestrel_distribution.silver'"],
+  ["finance_engineers", "kestrel_distribution.raw.shipment_events", "denied",
+   "does not have USE SCHEMA on Schema 'kestrel_distribution.raw'"],
+];
+
+function denialDiagram() {
+  return `
+    <table class="denials" aria-label="Queries run as the Finance test user">
+      <thead><tr><th>Test user's groups include</th><th>SELECT 1 FROM</th><th>Result</th></tr></thead>
+      <tbody>${DENIAL_CHECKS.map(([group, object, result, error]) => `
+        <tr><td><code>${group}</code></td><td><code>${object}</code></td>
+          <td class="${result === "allowed" ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${result === "allowed" ? "✓" : "✕"}</span> ${result === "allowed" ? "Allowed" : "Denied"}${error ? `<small>${escape(error)}</small>` : ""}</td></tr>`).join("")}
+      </tbody>
+    </table>
+    <p class="note">All eight probes matched grants.yaml in both rounds (<code>scripts/check_permissions.py --target ci --genie</code>).</p>`;
+}
+
+const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
+                           defects: defectsDiagram, denial: denialDiagram };
 
 function renderDiagram(name) {
   if (!name) return "";
@@ -193,9 +258,10 @@ function renderEvent(frame) {
 }
 
 function renderMissing(frame) {
+  const act = ACTS.find((a) => a.id === frame.act)?.label ?? "";
   return `
     <section class="frame">
-      <p class="kicker">Act 1 · Before</p>
+      <p class="kicker">${escape(act)} · Not recorded</p>
       <h1>${escape(frame.title)}</h1>
       <p class="lead"><code>${escape(frame.body)}</code></p>
     </section>`;
@@ -299,7 +365,126 @@ function renderStop(frame) {
     </section>`;
 }
 
-const RENDERERS = { slide: renderSlide, event: renderEvent, stop: renderStop, missing: renderMissing };
+const REPO = "https://github.com/zijianwang90/arctiq-mission";
+
+function renderPullRequest(frame) {
+  const blocked = frame.outcome === "blocked";
+  const checks = frame.checks.map(([name, result]) => {
+    const ok = result.startsWith("pass");
+    const detail = result.includes(":") ? result.slice(result.indexOf(":") + 1).trim() : "";
+    return `<li class="${ok ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${ok ? "✓" : "✕"}</span> <strong>${escape(name)}</strong>${detail ? ` <span class="check-detail">${escape(detail)}</span>` : ""}</li>`;
+  }).join("");
+  return `
+    <section class="frame pull-request">
+      <p class="kicker">${escape(frame.kicker)}</p>
+      <h1>${escape(frame.title)}</h1>
+      <p class="lead">${escape(frame.body)}</p>
+      <div class="card pr-card">
+        <p class="pr-head"><a href="${REPO}/pull/${frame.number}" target="_blank" rel="noopener">Pull request #${frame.number} ↗</a>
+          <span class="pr-state ${blocked ? "blocked" : "merged"}">${blocked ? "Merge blocked" : "Merged"}</span></p>
+        <ul class="checks">${checks}</ul>
+      </div>
+    </section>`;
+}
+
+function renderPlatformStop(frame) {
+  const { stop, legacy } = frame;
+  const current = stop.months[stop.months.length - 1];
+  const matches = stop.status === "matches";
+  const close = stop.date.endsWith("-12-31");
+  const kicker = stop.date <= "2025-11-30" ? "Act 3 · Same history, new platform"
+    : close ? "Act 4 · December close" : "Act 4 · The discovery date, on the new platform";
+  const caption = stop.date <= "2025-11-30"
+    ? "January to November loaded into the new platform. Every month-end report matches the reference."
+    : close ? "December closes on the new platform with every month matching the reference."
+      : "The day the legacy report was found wrong. On the new platform, December freight is in the report.";
+  const legacyCard = legacy ? `
+    <div class="card">
+      <h2>Legacy report on the same date</h2>
+      <p class="sub">Loader v2, nine days after the rename</p>
+      ${figuresTable(legacy.months[legacy.months.length - 1].reported, ["freight", "gross_margin"])}
+      <div class="gap-tile"><div class="value">${formatSignedUsd(legacy.headline.margin_overstatement)}</div>
+        <div class="label">Gross margin overstated in the legacy report</div></div>
+    </div>` : "";
+  const months = stop.months.filter((m) => m.matches).length;
+  return `
+    <section class="frame stop">
+      <p class="kicker">${kicker}</p>
+      <div class="stop-header"><div>
+        <p class="clock">${formatDate(stop.date)}</p>
+        <p class="caption">${caption}</p>
+      </div><span class="loader-tag">New platform</span></div>
+      <div class="stop-grid">
+        <div class="card">
+          <h2>What Finance sees</h2>
+          <p class="sub">gold.month_end_margin, ${escape(current.month)} to date</p>
+          ${figuresTable(current.reported, [])}
+          <p class="status-line ${matches ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${matches ? "✓" : "✕"}</span> ${months} of ${stop.months.length} months match the reference</p>
+        </div>
+        <div class="card">
+          <h2>Reference answer</h2>
+          <p class="sub">From the ground truth; freight equals the carrier invoices</p>
+          ${figuresTable(current.reference, [])}
+          <div class="gap-tile"><div class="value">${formatSignedUsd(stop.headline.margin_overstatement)}</div>
+            <div class="label">Difference in gross margin</div></div>
+        </div>
+        ${legacyCard}
+      </div>
+      ${renderLedger(stop)}
+      ${stop.evidence?.commit ? `<p class="evidence">commit <code>${escape(stop.evidence.commit)}</code> · checked ${escape(stop.evidence.finished_at ?? "")}</p>` : ""}
+    </section>`;
+}
+
+function attemptMarks(attempts) {
+  return attempts.map((a) => `<span class="${a.passed ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${a.passed ? "✓" : "✕"}</span><span class="visually-hidden">${a.passed ? "matched" : "wrong"}</span></span>`).join(" ");
+}
+
+const plain = (text) => String(text ?? "").replace(/\*\*/g, "");
+
+function renderGenie(frame) {
+  const { results } = frame;
+  const rows = results.questions.map((q) => `
+    <tr>
+      <td>${escape(q.question)}</td>
+      <td class="num">${escape(formatExpected(q.expected))}</td>
+      <td class="answer">${escape(plain(q.attempts[0]?.text))}
+        <details><summary>Genie's SQL</summary><pre>${escape(q.attempts[0]?.sql)}</pre></details></td>
+      <td class="marks">${attemptMarks(q.attempts)}</td>
+    </tr>`).join("");
+  return `
+    <section class="frame genie">
+      <p class="kicker">Act 5 · Finance questions</p>
+      <h1>${results.passed} of ${results.asked} answers match the reference</h1>
+      <p class="lead">Ten questions in plain English, each asked twice in a new conversation. Recorded ${escape(results.finished_at ?? "")} on ${escape(results.target ?? "")}.</p>
+      <table class="genie-table">
+        <thead><tr><th>Question</th><th class="num">Reference</th><th>Genie's answer (first attempt)</th><th>Checks</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </section>`;
+}
+
+function renderGenieControl(frame) {
+  const { results, control } = frame;
+  const wrong = control.questions.filter((q) => q.attempts.some((a) => !a.passed));
+  const items = wrong.map((q) => {
+    const failed = q.attempts.find((a) => !a.passed);
+    return `<li><strong>${escape(q.question)}</strong> Reference ${escape(formatExpected(q.expected))}.
+      <span class="answer">Genie: “${escape(plain(failed.text))}”</span></li>`;
+  }).join("");
+  const tile = (title, r) => `<div class="score"><div class="value">${r.passed} / ${r.asked}</div><div class="label">${title}</div></div>`;
+  return `
+    <section class="frame genie">
+      <p class="kicker">Act 5 · What the guidance is worth</p>
+      <h1>Without definitions, Genie is confidently wrong</h1>
+      <p class="lead">The same tables in a space with no instructions or example queries. Every wrong answer ran without an error.</p>
+      <div class="scores">${tile("With instructions and trusted queries", results)}${tile("Control, no guidance", control)}</div>
+      <ul class="control-failures">${items}</ul>
+    </section>`;
+}
+
+const RENDERERS = { slide: renderSlide, event: renderEvent, stop: renderStop, missing: renderMissing,
+                    pullRequest: renderPullRequest, platformStop: renderPlatformStop,
+                    genie: renderGenie, genieControl: renderGenieControl };
 
 function renderActs(frame) {
   $("acts").innerHTML = ACTS.map((act) => {
@@ -329,7 +514,7 @@ function indexOfHash() {
 
 async function refresh() {
   const currentId = state.frames[state.index]?.id;
-  state.frames = buildFrames(await loadTimeline());
+  state.frames = await loadFrames();
   const index = state.frames.findIndex((frame) => frame.id === currentId);
   show(index >= 0 ? index : indexOfHash());
 }
@@ -404,7 +589,7 @@ async function main() {
   mode.classList.toggle("live", label.live);
 
   state.grants = await loadGrants();
-  state.frames = buildFrames(await loadTimeline());
+  state.frames = await loadFrames();
   show(indexOfHash());
 
   $("prev").addEventListener("click", () => show(state.index - 1));

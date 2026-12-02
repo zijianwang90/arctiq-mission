@@ -26,3 +26,12 @@ test("formats ISO dates without depending on the browser locale or time zone", (
   assert.equal(formatDate("2025-11-30"), "Sun, Nov 30, 2025");
   assert.equal(formatDate("2025-12-04", { short: true }), "Dec 4");
 });
+
+test("expected Genie answers read as a value, a labelled value, or a count of rows", async () => {
+  const { formatExpected } = await import("../../web/static/js/format.js");
+  assert.equal(formatExpected({ value: "56879101.56" }), "$56,879,101.56");
+  assert.equal(formatExpected({ value: "0.3670" }), "36.70%");
+  assert.equal(formatExpected({ answer: "Power Tools", value: "0.2357" }), "Power Tools (23.57%)");
+  assert.equal(formatExpected({ answer: "2025-05", value: "6008083.59" }), "2025-05 ($6,008,083.59)");
+  assert.equal(formatExpected({ rows: { East: "1.00", West: "2.00" } }), "2 rows, e.g. East $1.00");
+});

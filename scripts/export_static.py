@@ -2,7 +2,7 @@
 
     uv run python scripts/export_static.py --target dev --out dist/site
 
-The copy contains the page, the recorded timeline, and the access model, with no API and no
+The copy contains the page, the recorded timelines, the Genie results, and the access model, with no API and no
 actions. It refuses evidence recorded from an uncommitted tree, so every
 published figure traces back to a commit. Databricks run links are removed by
 default: they expose the workspace address and only open for its users.
@@ -21,8 +21,9 @@ from typing import Any
 from workspace import EVIDENCE, ROOT, git_commit
 
 sys.path.insert(0, str(ROOT / "web"))
+from presentation.genie import genie_results  # noqa: E402
 from presentation.grants import access_model  # noqa: E402
-from presentation.timeline import legacy_timeline  # noqa: E402
+from presentation.timeline import legacy_timeline, timeline as system_timeline  # noqa: E402
 
 STATIC = ROOT / "web" / "static"
 HOSTING_CONFIG = ROOT / "web" / "staticwebapp.config.json"
@@ -49,7 +50,9 @@ def build_site(*, evidence_dir: Path, static_dir: Path, out: Path, commit: str,
     if not stops:
         raise ExportError(f"No legacy timeline in {evidence_dir}. "
                           "Run scripts/record_legacy_timeline.py first.")
-    commits = sorted({stop["evidence"]["commit"] for stop in stops if stop["evidence"]["commit"]})
+    platform = system_timeline(evidence_dir, "platform")
+    commits = sorted({stop["evidence"]["commit"] for stop in stops + platform["stops"]
+                      if stop["evidence"]["commit"]})
     dirty = [c for c in commits if c.endswith("-dirty")]
     if commit.endswith("-dirty") and not allow_dirty:
         raise ExportError(f"The page is built from an uncommitted tree ({commit}). "
@@ -68,6 +71,13 @@ def build_site(*, evidence_dir: Path, static_dir: Path, out: Path, commit: str,
     data.mkdir(exist_ok=True)
     (data / "timeline-legacy.json").write_text(json.dumps(timeline, indent=2) + "\n",
                                                encoding="utf-8")
+    if not keep_run_links:
+        for stop in platform["stops"]:
+            stop["run_url"] = None
+    (data / "timeline-platform.json").write_text(json.dumps(platform, indent=2) + "\n",
+                                                 encoding="utf-8")
+    (data / "genie.json").write_text(json.dumps(genie_results(evidence_dir), indent=2) + "\n",
+                                     encoding="utf-8")
     (data / "grants.json").write_text(json.dumps(access_model(), indent=2) + "\n",
                                       encoding="utf-8")
     build = {

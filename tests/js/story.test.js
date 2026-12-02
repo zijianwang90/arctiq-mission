@@ -4,6 +4,12 @@ import assert from "node:assert/strict";
 import { ACTS, buildFrames } from "../../web/static/js/story.js";
 
 const stop = (date, status = "silent_error") => ({ date, status, headline: {}, months: [] });
+const PLATFORM = {
+  stops: [stop("2025-11-30", "matches"), stop("2025-12-10", "matches"), stop("2025-12-31", "matches")],
+};
+const GENIE = { main: { passed: 20, asked: 20, questions: [] },
+                control: { passed: 15, asked: 20, questions: [] } };
+const EXTRAS = { platform: PLATFORM, genie: GENIE };
 const TIMELINE = {
   stops: [
     stop("2025-11-30", "matches"),
@@ -63,11 +69,9 @@ test("a missing recording is shown as a placeholder instead of breaking the stor
   assert.ok(frames.some((f) => f.kind === "slide"));
 });
 
-test("acts not built yet are announced as coming next", () => {
-  const frames = buildFrames(TIMELINE);
-  for (const act of ACTS.filter((a) => !a.ready)) {
-    assert.ok(frames.some((f) => f.act === act.id && f.kind === "slide" && f.upcoming));
-  }
+test("every act is ready and nothing is announced as coming next", () => {
+  assert.ok(ACTS.every((act) => act.ready));
+  assert.ok(!buildFrames(TIMELINE, EXTRAS).some((f) => f.upcoming));
 });
 
 test("frame ids are unique so the URL can point at a frame", () => {
@@ -86,4 +90,56 @@ test("the design act shows the permissions drawn from grants.yaml, then the two 
 test("the data flow follows ownership and is drawn as the flow diagram", () => {
   const flow = buildFrames(TIMELINE).find((f) => f.id === "flow");
   assert.equal(flow.diagram, "flow");
+});
+
+
+test("with every recording, frames still follow the act order and have unique ids", () => {
+  const frames = buildFrames(TIMELINE, EXTRAS);
+  const order = ACTS.map((act) => act.id);
+  const seen = frames.map((frame) => order.indexOf(frame.act));
+  assert.ok(seen.every((index) => index >= 0));
+  assert.deepEqual(seen, [...seen].sort((a, b) => a - b));
+  const ids = frames.map((f) => f.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("the migration loads the same history: the platform's November close is in it", () => {
+  const migration = buildFrames(TIMELINE, EXTRAS).filter((f) => f.act === "migration");
+  assert.deepEqual(migration.map((f) => f.id),
+    ["rebuild", "cleaning", "denial", "platform-2025-11-30"]);
+});
+
+test("the replay blocks the breaking rename, merges the compatible one, then runs December", () => {
+  const replay = buildFrames(TIMELINE, EXTRAS).filter((f) => f.act === "replay");
+  assert.deepEqual(replay.map((f) => f.id),
+    ["pr-breaking", "pr-compatible", "platform-2025-12-10", "platform-2025-12-31"]);
+  assert.equal(replay[0].kind, "pullRequest");
+  assert.equal(replay[0].outcome, "blocked");
+  assert.equal(replay[1].outcome, "merged");
+});
+
+test("a platform stop carries the legacy stop of the same date for comparison", () => {
+  const frames = buildFrames(TIMELINE, EXTRAS);
+  const discovery = frames.find((f) => f.id === "platform-2025-12-10");
+  assert.equal(discovery.kind, "platformStop");
+  assert.equal(discovery.legacy.date, "2025-12-10");
+  assert.equal(frames.find((f) => f.id === "platform-2025-12-31").legacy, undefined);
+});
+
+test("the questions act shows how answers are checked, the results, and the control", () => {
+  const questions = buildFrames(TIMELINE, EXTRAS).filter((f) => f.act === "questions");
+  assert.deepEqual(questions.map((f) => f.kind), ["slide", "genie", "genieControl"]);
+  assert.equal(questions[1].results, GENIE.main);
+});
+
+test("the closing covers AI, Free Edition limits, recommendations, and the evidence", () => {
+  const closing = buildFrames(TIMELINE, EXTRAS).filter((f) => f.act === "closing");
+  assert.deepEqual(closing.map((f) => f.id), ["ai", "limits", "recommendations", "evidence"]);
+});
+
+test("missing platform and Genie recordings become placeholders that name the command", () => {
+  const frames = buildFrames(TIMELINE);
+  const missing = frames.filter((f) => f.kind === "missing").map((f) => f.body).join(" ");
+  assert.match(missing, /record_legacy_timeline\.py/);
+  assert.match(missing, /run_ai_eval\.py/);
 });
