@@ -15,7 +15,7 @@ AS SELECT
   w.region,
   s.ship_date,
   s.qty_shipped,
-  s.freight_cost_usd AS freight_cost
+  s.freight_cost_usd
 FROM {prefix}kestrel_distribution.{silver_schema}.shipments AS s
 JOIN {prefix}kestrel_distribution.{silver_schema}.warehouses AS w
   ON w.warehouse_id = s.warehouse_id;
