@@ -334,3 +334,36 @@ td.access { text-align: center; }
 .flow-identity { margin: 0 0 6px; }
 .flow-touches { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 0.85rem; }
 .flow-touches .access { display: inline-block; min-width: 6.5em; padding: 1px 6px; border-radius: 4px; text-align: center; font-size: 0.85em; }
+
+/* Migration, replay, and questions ---------------------------------------- */
+.defects, .denials, .genie-table { width: 100%; border-collapse: collapse; margin: 20px 0 8px; font-size: 0.92rem; }
+.defects th, .defects td, .denials th, .denials td, .genie-table th, .genie-table td {
+  padding: 7px 10px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+.defects thead th, .denials thead th, .genie-table thead th { color: var(--text-secondary); font-weight: 600; }
+.defects tfoot th, .defects tfoot td { border-top: 2px solid var(--border); border-bottom: none; font-weight: 600; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.denials small { display: block; color: var(--text-muted); font-size: 0.82em; }
+.status-critical .icon { color: var(--status-critical); }
+
+.pr-card { margin-top: 20px; max-width: 760px; }
+.pr-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; font-weight: 600; }
+.pr-head a { color: var(--accent); }
+.pr-state { padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; border: 1px solid; }
+.pr-state.blocked { color: var(--status-critical); }
+.pr-state.merged { color: var(--status-good); }
+.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.check-detail { color: var(--text-secondary); }
+
+.genie-table .answer { color: var(--text-secondary); max-width: 46ch; }
+.genie-table details { margin-top: 4px; }
+.genie-table summary { cursor: pointer; color: var(--text-muted); font-size: 0.85em; }
+.genie-table pre { white-space: pre-wrap; font-size: 0.8rem; background: var(--surface-2); padding: 8px; border-radius: 6px; }
+.genie-table .marks { white-space: nowrap; }
+.scores { display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+.score { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; min-width: 240px; }
+.score .value { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score .label { color: var(--text-secondary); font-size: 0.9rem; }
+.control-failures { display: grid; gap: 10px; padding-left: 20px; max-width: 900px; }
+.control-failures .answer { display: block; color: var(--text-secondary); }
+.note { color: var(--text-muted); font-size: 0.9rem; }
+.flow-touches code { overflow-wrap: anywhere; }

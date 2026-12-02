@@ -5,10 +5,10 @@ export const ACTS = [
   { id: "challenge", label: "Challenge", ready: true },
   { id: "legacy", label: "Legacy system", ready: true },
   { id: "design", label: "New platform", ready: true },
-  { id: "migration", label: "Migration", ready: false },
-  { id: "replay", label: "Same change, new system", ready: false },
-  { id: "questions", label: "Finance questions", ready: false },
-  { id: "closing", label: "AI and recommendations", ready: false },
+  { id: "migration", label: "Migration", ready: true },
+  { id: "replay", label: "Same change, new system", ready: true },
+  { id: "questions", label: "Finance questions", ready: true },
+  { id: "closing", label: "AI and recommendations", ready: true },
 ];
 
 const BASELINE_END = "2025-11-30";
@@ -108,6 +108,101 @@ const SLIDES = {
       "A new group membership took about 13 minutes to apply in Unity Catalog, so a permission check after a membership change waits and retries.",
     ],
   },
+  rebuild: {
+    act: "migration",
+    kicker: "Act 3 · Migration",
+    title: "The platform is rebuilt from the repository, not configured by hand",
+    lead: "One administrator step per workspace. Everything else runs from GitHub Actions as the platform service principal.",
+    points: [
+      "Administrator, once: scripts/bootstrap_admin.py creates the domain service principals and the account groups, and lets the platform principal create catalogs.",
+      "Platform principal, every deployment: catalogs, schemas, and volumes; grants reconciled against grants.yaml; the bundle's jobs and pipelines; source files; both domains' refreshes; the Genie space.",
+      "On December 1, 2026, two clean rebuilds of ci gave identical results: 59 grant changes on the empty catalogs, then 0 on the check that follows; 56,337 shipments, 563 quarantined events, and 50,000 order lines matched row by row; 384 of 384 report cells matched.",
+      "The first clean rebuild failed: the gate ran Finance's query before Finance had built its tables. Pull request #24 skips only that check on the very first publication.",
+      "The administrator cannot read the ci catalogs: the platform principal owns them and grants the administrator nothing.",
+    ],
+  },
+  cleaning: {
+    act: "migration",
+    kicker: "Act 3 · Messy data, clean outcome",
+    title: "Every injected defect is either recovered or quarantined",
+    lead: "The generator records each defect with its raw and expected value. The silver tables are compared with that specification row by row.",
+    diagram: "defects",
+    points: [
+      "Example: SL-0000006 arrived with ship_date 2024-12-31T21:09:00-07:00. Converted to UTC, it shipped on 2025-01-01, so it belongs to January, not December.",
+    ],
+  },
+  denial: {
+    act: "migration",
+    kicker: "Act 3 · The sharing boundary",
+    title: "Finance reads the published view; Distribution's internals are denied",
+    lead: "Run by the Finance test user with its own login, not as an administrator, on December 1, 2026.",
+    diagram: "denial",
+    points: [],
+  },
+  genieHow: {
+    act: "questions",
+    kicker: "Act 5 · Finance questions",
+    title: "An answer counts only if it matches an independent calculation",
+    lead: "Finance asks in plain English. Each answer is checked against the reference computed from the generator's ground truth, which shares no SQL with Genie or the pipelines.",
+    points: [
+      "The Genie space reads only Finance's gold tables, with instructions that define margin, freight share, and \"last month\".",
+      "Ten questions, each asked twice in new conversations through the Conversation API. The result table is checked, not only the text: the value within a tolerance, and the label for \"which\" questions.",
+      "A control space over the same tables without instructions or examples measures what the guidance contributes.",
+      "On ci, the Finance test user asked the 2025 revenue question and Genie answered 56,879,101.56 USD, the reference.",
+    ],
+  },
+  ai: {
+    act: "closing",
+    kicker: "Closing · AI",
+    title: "Where AI helped, and where it needed checking",
+    lead: "AI wrote most of the code. The workspace and the independent reference answers caught what it got wrong.",
+    points: [
+      "Development: Claude Code wrote the generator, pipelines, gate, scripts, and this page, test first. Every pipeline result is compared with a reference computed without Databricks.",
+      "What only the real workspace revealed: Unity Catalog rejected workspace-local groups, only administrators may change pipeline owners, a new group membership took about 13 minutes to apply, a clean rebuild deadlocked the gate, and denial messages put the test user's email into the evidence.",
+      "Genie: with definitions, 20 of 20 answers matched. Without them, 15 of 20, and every wrong answer was stated confidently, including zero freight for a month with no data: the same kind of silent error as the incident.",
+      "So AI answers get the same control as the report: a check against an independent source.",
+    ],
+  },
+  limits: {
+    act: "closing",
+    kicker: "Closing · Free Edition",
+    title: "What Free Edition allowed, and the workarounds",
+    lead: "Everything shown ran on Databricks Free Edition. These are the limits found on the way.",
+    points: [
+      "One workspace and one metastore: dev, ci, and the gate's candidates are separated by catalog prefix and schema, not by workspace.",
+      "Catalogs must be created with SQL on default storage; the catalogs API without a storage root fails.",
+      "Unity Catalog grants need account groups. They were created through the workspace's account proxy and assigned to the workspace.",
+      "Only administrators can change a pipeline's owner, so domain pipelines run as their deployers through run_as while the platform principal deploys them.",
+      "Serverless compute and one serverless SQL warehouse only.",
+    ],
+  },
+  recommendations: {
+    act: "closing",
+    kicker: "Closing · In a full workspace",
+    title: "What I would change for production",
+    lead: "The model stays the same: domains own their data, the platform owns the paved road.",
+    points: [
+      "Separate workspaces for development, test, and production, with production deployments behind an approval.",
+      "Groups from the identity provider through SCIM, and GitHub OIDC federation instead of a client secret (the current one expires on December 12, 2026).",
+      "Each consuming domain contributes its own consumer test to the gate, as Finance's month-end query does now.",
+      "Scheduled reconciliation of the report against an independent source, such as carrier invoices, with alerts. This is the control that would have caught the incident on day one.",
+      "Metric views for business definitions, and the Genie evaluation in CI whenever the space changes.",
+    ],
+  },
+  evidence: {
+    act: "closing",
+    kicker: "Closing · What was asked, and the evidence",
+    title: "Every requirement has a command and a result behind it",
+    lead: "All figures on these pages come from evidence files written by the scripts, at a recorded commit.",
+    points: [
+      "Deterministic rebuild: two clean rebuilds of ci with identical results, and a grant check that finds 0 changes.",
+      "Domain ownership: grants.yaml reconciled on every deployment; the Finance test user's checks matched it 8 of 8 as analyst and as engineer.",
+      "Messy synthetic data: 11,553 injected defects; silver and quarantine match the specification row by row.",
+      "Versioned, tested, deployed: every change through a pull request with four required checks, deployed by GitHub Actions.",
+      "The incident: the breaking rename is blocked (#13), the compatible rename merged (#12), and the December report matches the reference to the cent.",
+      "Genie: 20 of 20 answers match the reference; the control without guidance, 15 of 20.",
+    ],
+  },
   determinism: {
     act: "design",
     kicker: "New platform · Evidence you can rerun",
@@ -121,22 +216,59 @@ const SLIDES = {
   },
 };
 
-const UPCOMING = {
-  migration: "Rebuild the new platform from the repository and load the same history: ownership, the shared interface, a permission denial, and a cleaning outcome.",
-  replay: "The same rename arrives as a pull request. The required contract check blocks it, a compatible internal rename merges, and the December close stays correct.",
-  questions: "A Finance user asks Genie about December. Each answer is compared with the reference.",
-  closing: "Where AI helped and where it did not, Free Edition limits, and recommendations for a full workspace.",
-};
-
 function slide(id) {
   return { kind: "slide", id, ...SLIDES[id] };
+}
+
+const PULL_REQUESTS = [
+  {
+    id: "pr-breaking",
+    number: 13,
+    outcome: "blocked",
+    kicker: "Act 4 · The same rename, as a pull request",
+    title: "Exposing freight_cost_usd in the published view is blocked",
+    body: "Distribution's change renames the column in shipments_v1 itself. The workspace gate builds the candidate view and finds that it no longer matches its contract. GitHub will not merge it, and nothing is published.",
+    checks: [
+      ["python", "pass"], ["javascript", "pass"], ["contract compatibility", "pass"],
+      ["workspace contract gate", "fail: freight_cost: missing from the view; freight_cost_usd: in the view but not in the contract"],
+    ],
+  },
+  {
+    id: "pr-compatible",
+    number: 12,
+    outcome: "merged",
+    kicker: "Act 4 · A compatible rename",
+    title: "Renaming the internal column merges",
+    body: "The silver column becomes freight_cost_usd, and shipments_v1 projects it back to freight_cost. The gate ran Finance's month-end query on the candidate: 352 of 352 report rows identical. Distribution keeps its freedom to change internals.",
+    checks: [
+      ["python", "pass"], ["javascript", "pass"], ["contract compatibility", "pass"],
+      ["workspace contract gate", "pass: contract, data, and Finance's report unchanged"],
+    ],
+  },
+];
+
+function platformFrames(platform, legacyStops) {
+  const stops = [...(platform?.stops ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const frame = (stop, act) => {
+    const legacy = legacyStops.find((s) => s.date === stop.date && s.date > BASELINE_END);
+    return { kind: "platformStop", id: `platform-${stop.date}`, act, stop,
+             ...(legacy ? { legacy } : {}) };
+  };
+  return {
+    migration: stops.filter((s) => s.date <= BASELINE_END).map((s) => frame(s, "migration")),
+    replay: stops.filter((s) => s.date > BASELINE_END).map((s) => frame(s, "replay")),
+  };
+}
+
+function missing(id, act, title, command) {
+  return { kind: "missing", id, act, title, body: command };
 }
 
 function stopFrame(stop, history, { noticed, discovery = false }) {
   return { kind: "stop", id: `stop-${stop.date}`, act: "legacy", stop, history, noticed, discovery };
 }
 
-export function buildFrames(timeline) {
+export function buildFrames(timeline, { platform, genie } = {}) {
   const stops = [...(timeline?.stops ?? [])].sort((a, b) => a.date.localeCompare(b.date));
   const historyUntil = (date) => stops.filter((s) => s.date <= date);
   const frames = [slide("title"), slide("challenge"), slide("legacySystem")];
@@ -172,17 +304,27 @@ export function buildFrames(timeline) {
   frames.push(slide("ownership"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"),
     slide("determinism"));
 
-  for (const act of ACTS.filter((a) => !a.ready)) {
-    frames.push({
-      kind: "slide",
-      id: `upcoming-${act.id}`,
-      act: act.id,
-      upcoming: true,
-      kicker: "Coming next",
-      title: act.label,
-      lead: UPCOMING[act.id],
-      points: [],
-    });
+  const platformStops = platformFrames(platform, stops);
+  const record = "uv run python scripts/record_legacy_timeline.py --profile <profile>";
+  frames.push(slide("rebuild"), slide("cleaning"), slide("denial"));
+  if (platformStops.migration.length) frames.push(...platformStops.migration);
+  else frames.push(missing("missing-platform", "migration", "No platform timeline recorded yet", record));
+
+  frames.push(...PULL_REQUESTS.map((pr) => ({ kind: "pullRequest", act: "replay", ...pr })));
+  frames.push(...platformStops.replay);
+
+  frames.push(slide("genieHow"));
+  if (genie?.main) {
+    frames.push({ kind: "genie", id: "genie-results", act: "questions", results: genie.main });
+    if (genie.control) {
+      frames.push({ kind: "genieControl", id: "genie-control", act: "questions",
+                    results: genie.main, control: genie.control });
+    }
+  } else {
+    frames.push(missing("missing-genie", "questions", "No Genie evaluation recorded yet",
+                        "uv run python scripts/run_ai_eval.py --profile <profile> --repeat 2"));
   }
+
+  frames.push(slide("ai"), slide("limits"), slide("recommendations"), slide("evidence"));
   return frames;
 }

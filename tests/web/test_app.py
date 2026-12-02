@@ -112,3 +112,11 @@ def test_grants_are_served_as_the_access_model(evidence, static):
     body = client(evidence, static).get("/api/grants").json()
     assert {p["key"] for p in body["principals"]} >= {"finance_engineers", "finance_analysts"}
     assert len(body["objects"]) == 10
+
+
+def test_platform_timeline_is_served(evidence, static):
+    assert client(evidence, static).get("/api/timeline/platform").json()["stops"] == []
+
+
+def test_genie_results_are_served(evidence, static):
+    assert client(evidence, static).get("/api/genie").json() == {"main": None, "control": None}

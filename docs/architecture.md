@@ -87,8 +87,8 @@ Free Edition allows more than one custom catalog, so the layout uses separate do
 
 The setup administrator provisioned the CI service principal through the workspace API and granted it `workspace-access`. The workspace service principal secrets API issued an OAuth client secret scoped to this identity. GitHub Actions stores it as an encrypted repository secret and uses OAuth machine-to-machine authentication. The initial secret expires on December 12, 2026 at 03:03 UTC. For a full workspace with account-level APIs, GitHub OIDC federation can replace the client secret.
 
-## Open questions to verify
+## Questions answered during verification
 
-- Can schema ownership move to the domain deployers, and do the `ci` pipelines keep their existing tables when their owner changes?
-- Can the Finance test user use the Genie space once it has `CAN RUN` on the space, `SELECT` on `kestrel_finance.gold`, and `CAN USE` on the warehouse? Genie and its Conversation API work for the administrator.
-- Do serverless quotas limit repeated rebuilds during rehearsal?
+- **Can schema ownership move to the domain deployers, and do the `ci` pipelines keep their existing tables?** Yes for schemas: the reconciler made the deployers owners of their domains' `raw`, `silver`, and `gold`. Pipeline ownership cannot move, because only administrators may change it. The pipelines instead run as the deployers through `run_as`, and their existing tables refreshed without a rebuild (deploy run 46570938114).
+- **Can the Finance test user use the Genie space?** Yes. On `ci`, with `CAN_RUN` on the space through `finance_analysts` and `SELECT` on `gold`, the user's question was answered with the reference revenue.
+- **Do serverless quotas limit repeated rebuilds?** None was hit on December 1, 2026. That day ran three clean rebuilds of `ci`, several deployments, and a full timeline recording on `dev`.

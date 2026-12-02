@@ -35,3 +35,23 @@ export function formatDate(iso, { short = false } = {}) {
   if (short) return `${MONTHS[month - 1]} ${day}`;
   return `${weekday}, ${MONTHS[month - 1]} ${day}, ${year}`;
 }
+
+// A ratio is written as a fraction below 1 ("0.2357"); amounts are larger.
+function formatValue(value) {
+  const text = String(value);
+  if (/^0\.\d+$/.test(text)) {
+    const [, fraction] = text.split(".");
+    const basis = (fraction + "0000").slice(0, 4);
+    return `${Number(basis.slice(0, 2))}.${basis.slice(2)}%`;
+  }
+  return formatUsd(text);
+}
+
+export function formatExpected(expected) {
+  if (expected.rows) {
+    const [label, value] = Object.entries(expected.rows)[0];
+    return `${Object.keys(expected.rows).length} rows, e.g. ${label} ${formatValue(value)}`;
+  }
+  if (expected.answer) return `${expected.answer} (${formatValue(expected.value)})`;
+  return formatValue(expected.value);
+}

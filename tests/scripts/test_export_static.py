@@ -129,3 +129,17 @@ def test_the_access_model_is_written_for_the_permissions_diagram(evidence, stati
     build(evidence, static, out)
     model = json.loads((out / "data" / "grants.json").read_text())
     assert len(model["objects"]) == 10
+
+
+def test_the_platform_timeline_and_genie_results_are_written(evidence, static, tmp_path):
+    out = tmp_path / "site"
+    build(evidence, static, out)
+    assert json.loads((out / "data" / "timeline-platform.json").read_text())["stops"] == []
+    assert json.loads((out / "data" / "genie.json").read_text()) == {"main": None, "control": None}
+
+
+def test_refuses_platform_evidence_from_an_uncommitted_tree(evidence, static, tmp_path):
+    (evidence / "report-platform-2025-11-30.json").write_text(
+        json.dumps(report("2025-11-30", commit="abc1234-dirty")))
+    with pytest.raises(ExportError, match="uncommitted"):
+        build(evidence, static, tmp_path / "site")
