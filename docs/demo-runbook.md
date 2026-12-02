@@ -79,4 +79,15 @@ Two Databricks CLI profiles are needed on the presenting laptop:
 
 ## Rehearsal record
 
-See [the architecture notes](architecture.md#free-edition-workspace-checks) for the full evidence of each run.
+On December 1 and 2, 2026, on Databricks Free Edition with the synthetic seed 20251231:
+
+| Step | Command or check | Result |
+| --- | --- | --- |
+| Timelines | `record_legacy_timeline.py --target dev --profile arctiq-free` from a clean worktree at commit `b5e9fc3`, as administrator | All 24 steps succeeded in 1,352 seconds. Legacy: November matched; each December stop differed in one month, and on December 10 gross margin was overstated by 39,308.06 USD with freight missing. Platform: 352 of 352 cells matched on November 30, and 384 of 384 on December 10 and 31. |
+| Clean rebuilds of `ci` | `deploy.yml` with `clean=true`, runs 46689241899 and 46692731973, as the platform principal | Identical results; the grant check found 0 changes. |
+| Permission check, live | `check_permissions.py --target ci --profile arctiq-finance --genie`, as the Finance test user | 8 of 8 probes matched `grants.yaml`, and the Genie revenue answer matched the reference, in 33 seconds. |
+| Blocked change | `gh pr view 13` | `BLOCKED`; `workspace contract gate` failed and the other three checks passed. |
+| Page | Every frame rendered in headless Chrome from `serve.py --read-only` | 32 frames with no missing recordings and no rendering errors. |
+| Fallback | `export_static.py --target dev --out dist/site`, served by `python -m http.server` | The export used the page at `995e2db` and evidence at `b5e9fc3`, and contained no workspace addresses or email addresses. Frames rendered with their recorded data. |
+
+The Genie evaluation shown on the page was recorded on November 30, 2026, on `dev` as the administrator ([Genie evaluation](ai-eval.md)). See [the architecture notes](architecture.md#free-edition-workspace-checks) for the evidence of each workspace run.
