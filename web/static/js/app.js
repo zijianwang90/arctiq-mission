@@ -1,6 +1,7 @@
 // Wires the frames to the page: navigation, rendering, and operator actions.
 
 import { freightSeries, renderFreightChart } from "./chart.js";
+import { FLOW } from "./flow.js";
 import { formatDate, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
 import { accessMatrix, readable } from "./permissions.js";
@@ -145,7 +146,22 @@ function rolesDiagram(model) {
   </div>`;
 }
 
-const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram };
+function flowDiagram() {
+  const label = (key) => (PRINCIPAL_LABELS[key] ?? [key, ""]).join(" ");
+  const stages = FLOW.map((stage, index) => `
+    <li class="flow-stage${stage.gate ? " gate" : ""}">
+      <p class="flow-step">Step ${index + 1}</p>
+      <h2>${escape(stage.title)}</h2>
+      <p class="flow-what">${escape(stage.what)}</p>
+      <p class="flow-identity">Runs as <strong>${escape(label(stage.runsAs))}</strong></p>
+      <ul class="flow-touches">${stage.touches.map((t) => `
+        <li><span class="access ${t.access}">${LEVELS[t.access]}</span> <code>${escape(t.schema.replace("kestrel_", ""))}</code></li>`).join("")}
+      </ul>
+    </li>`).join("");
+  return `<ol class="flow" aria-label="Data flow from source files to Genie, with the identity that runs each step">${stages}</ol>`;
+}
+
+const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram };
 
 function renderDiagram(name) {
   if (!name) return "";

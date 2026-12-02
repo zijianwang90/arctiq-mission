@@ -69,6 +69,14 @@ const SLIDES = {
       "Finance: its own raw and silver data, the gold month-end margin model, and the Genie surface.",
     ],
   },
+  flow: {
+    act: "design",
+    kicker: "New platform · Data flow",
+    title: "From source files to a Finance answer, one owner per step",
+    lead: "Each step runs as its own identity. The platform's steps sit between the domains: nothing reaches Finance until the gate passes.",
+    diagram: "flow",
+    points: [],
+  },
   controls: {
     act: "design",
     kicker: "New platform · Preventing the incident",
@@ -161,7 +169,7 @@ export function buildFrames(timeline) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("controls"), slide("permissions"), slide("roles"),
+  frames.push(slide("ownership"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"),
     slide("determinism"));
 
   for (const act of ACTS.filter((a) => !a.ready)) {
