@@ -25,6 +25,7 @@ export const NOTES = {
   legacySystem: {
     say: [
       "Today both teams write to one shared schema.",
+      "In real life this could be any traditional database. For the demo I simulate it on Databricks too, in its own schema.",
       "Finance's report reads Distribution's table directly. There is no interface between them.",
       "Schema evolution is on, so new columns are simply added.",
     ],
