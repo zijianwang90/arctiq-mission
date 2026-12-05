@@ -72,8 +72,10 @@ export const NOTES = {
   },
   ownership: {
     say: [
-      "Each domain owns its catalog. The platform team owns catalog creation, grants, contract checks, and CI/CD.",
+      "Two domains, each with its own catalog: Distribution and Finance.",
+      "Colour shows the owner in Unity Catalog. Each domain's service principal owns its raw and silver; Finance also owns gold.",
       "Distribution publishes one view, shared.shipments_v1. That's the only thing Finance reads.",
+      "The platform owns that view, both catalogs, the grants, the contract gate, and CI/CD. So a domain can't change its interface or its access on its own.",
     ],
   },
   identities: {
@@ -236,7 +238,7 @@ export const NOTES = {
   },
   recommendations: {
     say: [
-      "In production the model stays the same: each domain owns its catalog; the platform team owns grants, contracts, and CI/CD.",
+      "In production the model stays the same: each domain owns its schemas; the platform owns the catalogs, grants, contract gate, and CI/CD.",
       "What changes: separate workspaces with approvals, groups from the identity provider, OIDC instead of a secret.",
       "Most important: scheduled reconciliation against an independent source. That would have caught the incident on day one.",
     ],

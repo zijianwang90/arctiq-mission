@@ -1,7 +1,7 @@
 // Wires the frames to the page: navigation, rendering, and operator actions.
 
 import { freightSeries, renderFreightChart } from "./chart.js";
-import { FLOW } from "./flow.js";
+import { FLOW, OWNERSHIP } from "./flow.js";
 import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
 import { notesFor } from "./notes.js";
@@ -80,14 +80,32 @@ const DIAGRAMS = {
       <div class="box"><strong>Finance loader</strong><small>appends order lines</small></div>
       <div class="box wide"><strong>month_end_report</strong><small>reads Distribution's shipments table directly</small></div>
     </div>`,
-  platform: `
-    <div class="diagram platform" role="img" aria-label="Distribution publishes shared.shipments_v1; Finance reads only that view; the platform team provides catalogs, grants, contracts and deployment">
-      <div class="box"><strong>kestrel_distribution</strong><small>raw → silver → <code>shared.shipments_v1</code></small></div>
-      <div class="arrow">published view →</div>
-      <div class="box"><strong>kestrel_finance</strong><small>raw → silver → gold month-end margin</small></div>
-      <div class="box wide"><strong>Central platform</strong><small>catalogs and grants · contract checks · CI/CD · deterministic rebuild</small></div>
-    </div>`,
 };
+
+const OWNER_CLASS = { distribution_deployer: "distribution", finance_deployer: "finance", platform: "platform" };
+
+function ownershipDiagram() {
+  const chip = (s) => `<span class="own-chip ${OWNER_CLASS[s.owner]}${s.published ? " published" : ""}">
+    <code>${escape(s.schema)}</code>${s.note ? `<small>${escape(s.note)}</small>` : ""}</span>`;
+  const domain = (d) => `
+    <div class="own-domain">
+      <p class="own-head"><strong class="${d.label.toLowerCase()}">${escape(d.label)}</strong> <code>${escape(d.catalog)}</code></p>
+      <div class="own-chain">${d.schemas.map(chip).join('<span class="own-arrow" aria-hidden="true">→</span>')}</div>
+    </div>`;
+  const [distribution, finance] = OWNERSHIP.domains;
+  return `
+    <div class="ownership" role="img" aria-label="Two domain catalogs. Distribution owns raw and silver and publishes shared.shipments_v1, which the platform owns; Finance reads only that view and owns raw, silver, and gold. The platform owns both catalogs, grants, the contract gate, and CI/CD.">
+      ${domain(distribution)}
+      <div class="own-link"><span>reads only this</span>→</div>
+      ${domain(finance)}
+      <div class="own-platform"><strong>Platform</strong>${OWNERSHIP.platform.map((item) =>
+        `<span class="own-chip platform">${escape(item)}</span>`).join("")}</div>
+      <p class="own-legend">Owner in Unity Catalog:
+        <span class="own-key distribution">Distribution SP</span>
+        <span class="own-key finance">Finance SP</span>
+        <span class="own-key platform">Platform SP</span></p>
+    </div>`;
+}
 
 const IDENTITIES = {
   servicePrincipals: [
@@ -261,7 +279,7 @@ function denialDiagram() {
     <p class="note">All eight probes matched grants.yaml in both rounds (<code>scripts/check_permissions.py --target ci --genie</code>).</p>`;
 }
 
-const DYNAMIC_DIAGRAMS = { identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
+const DYNAMIC_DIAGRAMS = { ownership: ownershipDiagram, identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
                            defects: defectsDiagram, denial: denialDiagram };
 
 function renderDiagram(name) {

@@ -2,6 +2,33 @@
 // the ci target and what it does to each schema. tests/js/flow.test.js checks
 // every claimed access against src/platform/grants.yaml.
 
+// The ownership slide: each domain's catalog and the schemas in it, with each
+// schema's owner as grants.yaml sets it (checked in tests/js/flow.test.js).
+// The platform owns both catalogs and the published interface.
+export const OWNERSHIP = {
+  domains: [
+    {
+      catalog: "kestrel_distribution",
+      label: "Distribution",
+      schemas: [
+        { schema: "raw", owner: "distribution_deployer" },
+        { schema: "silver", owner: "distribution_deployer" },
+        { schema: "shared", note: "shipments_v1", owner: "platform", published: true },
+      ],
+    },
+    {
+      catalog: "kestrel_finance",
+      label: "Finance",
+      schemas: [
+        { schema: "raw", owner: "finance_deployer" },
+        { schema: "silver", owner: "finance_deployer" },
+        { schema: "gold", note: "month-end margin", owner: "finance_deployer" },
+      ],
+    },
+  ],
+  platform: ["Catalogs", "Grants (grants.yaml)", "Contract gate", "CI/CD (GitHub Actions)"],
+};
+
 // One day of the flow, December 10, 2025: the day the legacy report was found
 // wrong. Counted from data/generated with seed 20251231 and from
 // evidence/dev/report-platform-2025-12-10.json; tests/js/flow.test.js checks

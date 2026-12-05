@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { DAY, FLOW } from "../../web/static/js/flow.js";
+import { DAY, FLOW, OWNERSHIP } from "../../web/static/js/flow.js";
 import { accessLevel } from "../../web/static/js/permissions.js";
 
 // A minimal reader for src/platform/grants.yaml, in the shape of /api/grants.
@@ -93,3 +93,15 @@ test("the day on the data flow slide matches the generated files and the report"
       freight: gold.freight, grossMargin: gold.gross_margin,
     }, (({ date, ...figures }) => figures)(DAY));
   });
+
+test("the ownership diagram colours each schema by its owner in grants.yaml", () => {
+  const model = grantsModel();
+  for (const domain of OWNERSHIP.domains) {
+    for (const { schema, owner } of domain.schemas) {
+      const object = model.objects.find((o) => o.catalog === domain.catalog && o.schema === schema);
+      assert.equal(object?.owner, owner, `${domain.catalog}.${schema}`);
+    }
+    const catalog = model.objects.find((o) => o.catalog === domain.catalog && o.schema === null);
+    assert.equal(catalog.owner, "platform", domain.catalog);
+  }
+});

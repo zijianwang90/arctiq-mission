@@ -60,14 +60,10 @@ const SLIDES = {
   ownership: {
     act: "design",
     kicker: "New platform · Ownership",
-    title: "Each domain owns its catalog; the platform team owns grants, contracts, and CI/CD",
-    lead: "Each domain has its own catalog. Finance reads only what Distribution publishes.",
-    diagram: "platform",
-    points: [
-      "Central platform: catalogs, permissions, contract and release standards, deployment workflow.",
-      "Distribution: raw → silver → a published view, shared.shipments_v1.",
-      "Finance: its own raw and silver data, the gold month-end margin model, and the Genie surface.",
-    ],
+    title: "Two domain catalogs, one platform",
+    lead: "Finance reads only the view Distribution publishes.",
+    diagram: "ownership",
+    points: [],
   },
   identities: {
     act: "design",
@@ -188,7 +184,7 @@ const SLIDES = {
     act: "closing",
     kicker: "Closing · In a full workspace",
     title: "What I would change for production",
-    lead: "The model stays the same: each domain owns its catalog; the platform team owns grants, contracts, and CI/CD.",
+    lead: "The model stays the same: each domain owns its schemas; the platform owns the catalogs, grants, contract gate, and CI/CD.",
     points: [
       "Separate workspaces for development, test, and production, with production deployments behind an approval.",
       "Groups from the identity provider through SCIM, and GitHub OIDC federation instead of a client secret (the current one expires on December 12, 2026).",
