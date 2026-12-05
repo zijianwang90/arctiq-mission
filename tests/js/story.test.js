@@ -93,6 +93,12 @@ test("the data flow follows ownership and is drawn as the flow diagram", () => {
 });
 
 
+test("the controls are drawn as the path a rename takes, not as a list", () => {
+  const controls = buildFrames(TIMELINE).find((f) => f.id === "controls");
+  assert.equal(controls.diagram, "controls");
+  assert.deepEqual(controls.points, []);
+});
+
 test("with every recording, frames still follow the act order and have unique ids", () => {
   const frames = buildFrames(TIMELINE, EXTRAS);
   const order = ACTS.map((act) => act.id);

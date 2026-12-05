@@ -433,6 +433,27 @@ td.access { text-align: center; }
 .flow-touches li { display: grid; gap: 2px; justify-items: start; }
 .flow-touches .access { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.85em; }
 
+/* Controls on a rename's path ----------------------------------------------- */
+.controls-path { display: grid; grid-template-columns: 140px minmax(0, 1fr) 140px; gap: 22px;
+                 align-items: center; margin: 20px 0 8px; }
+.controls-path .flow { margin: 0; }
+.flow.controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.controls-end { position: relative; margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
+.controls-end code { font-size: 0.85em; }
+.controls-end:first-child::after, .controls-end.finance::before {
+  content: "→"; position: absolute; top: 40%; color: var(--text-muted); font-size: 1.1rem; }
+.controls-end:first-child::after { right: -18px; }
+.controls-end.finance::before { left: -20px; }
+.controls-end.finance { padding: 10px 12px; border-radius: var(--radius);
+                        border: 2px solid var(--finance); color: var(--text-primary); }
+.control-stops { margin: 0; font-size: 0.85rem; font-weight: 600; }
+.control-stops .icon { color: var(--status-critical); }
+@media (max-width: 900px) {
+  .controls-path { grid-template-columns: minmax(0, 1fr); }
+  .controls-end:first-child::after, .controls-end.finance::before { content: none; }
+  .flow.controls { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+
 /* Migration, replay, and questions ---------------------------------------- */
 .defects, .denials, .genie-table { width: 100%; border-collapse: collapse; margin: 20px 0 8px; font-size: 0.92rem; }
 .defects th, .defects td, .denials th, .denials td, .genie-table th, .genie-table td {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { DAY, FLOW, OWNERSHIP } from "../../web/static/js/flow.js";
+import { CONTROLS, DAY, FLOW, OWNERSHIP } from "../../web/static/js/flow.js";
 import { accessLevel } from "../../web/static/js/permissions.js";
 
 // A minimal reader for src/platform/grants.yaml, in the shape of /api/grants.
@@ -46,6 +46,14 @@ test("the reader sees all ten catalogs and schemas", () => {
 test("the flow runs from delivery to Genie, with the gate before publishing", () => {
   assert.deepEqual(FLOW.map((s) => s.id),
     ["deliver", "distribution", "gate", "publish", "finance", "genie"]);
+});
+
+test("a rename meets the four controls in the order it travels, gate before publish", () => {
+  assert.deepEqual(CONTROLS.map((c) => c.id), ["projection", "contract", "gate", "publish"]);
+  assert.deepEqual(CONTROLS.filter((c) => c.gate).map((c) => c.id), ["gate"]);
+  for (const control of CONTROLS) {
+    for (const field of ["where", "title", "what", "stops"]) assert.ok(control[field], `${control.id}.${field}`);
+  }
 });
 
 test("every stage's identity has the access the diagram claims, per grants.yaml", () => {

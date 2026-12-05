@@ -110,3 +110,37 @@ export const FLOW = [
     ],
   },
 ];
+
+// The controls slide: the path a column rename takes from pull request to
+// Finance, and what each control on that path stops.
+export const CONTROLS = [
+  {
+    id: "projection",
+    where: "In the code",
+    title: "Explicit projection",
+    what: "shared.shipments_v1 lists every public column, so silver can rename freight_cost and the view still shows freight_cost.",
+    stops: "An internal rename reaching Finance",
+  },
+  {
+    id: "contract",
+    where: "CI, every pull request",
+    title: "Contract check",
+    what: "Published columns are append-only, compared with main even when the pull request edits the contract file.",
+    stops: "Removing or renaming a published column",
+  },
+  {
+    id: "gate",
+    where: "Workspace, before publishing",
+    title: "Contract gate",
+    what: "The candidate view is built and Finance's month-end query runs against it.",
+    stops: "A change that alters Finance's report",
+    gate: true,
+  },
+  {
+    id: "publish",
+    where: "Separate job",
+    title: "Publish",
+    what: "Runs only after the gate passes. A breaking change ships as a new version, shipments_v2.",
+    stops: "Publishing an unchecked view",
+  },
+];

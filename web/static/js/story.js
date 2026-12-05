@@ -86,12 +86,8 @@ const SLIDES = {
     kicker: "New platform · Preventing the incident",
     title: "A rename has to get past four controls",
     lead: "Each control answers one of the three failures.",
-    points: [
-      "Internal and public names are decoupled: shared.shipments_v1 is an explicit projection, so an internal rename changes nothing for Finance.",
-      "Published contracts are append-only, checked in CI against main, even when the contract file is edited in the same pull request.",
-      "The candidate view is built and Finance's month-end query runs against it before anything is published.",
-      "Publishing is a separate job that runs only after the gate passes; a breaking change needs a new version.",
-    ],
+    diagram: "controls",
+    points: [],
   },
   permissions: {
     act: "design",

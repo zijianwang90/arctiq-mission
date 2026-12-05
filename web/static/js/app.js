@@ -1,7 +1,7 @@
 // Wires the frames to the page: navigation, rendering, and operator actions.
 
 import { freightSeries, renderFreightChart } from "./chart.js";
-import { FLOW, OWNERSHIP } from "./flow.js";
+import { CONTROLS, FLOW, OWNERSHIP } from "./flow.js";
 import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
 import { notesFor } from "./notes.js";
@@ -232,6 +232,21 @@ function flowDiagram() {
   return `<ol class="flow" aria-label="Data flow from source files to Genie, with the identity that runs each step">${stages}</ol>`;
 }
 
+function controlsDiagram() {
+  const stages = CONTROLS.map((control, index) => `
+    <li class="flow-stage${control.gate ? " gate" : ""}">
+      <p class="flow-step">${index + 1} · ${escape(control.where)}</p>
+      <h2>${escape(control.title)}</h2>
+      <p class="flow-what">${escape(control.what)}</p>
+      <p class="control-stops"><span class="icon" aria-hidden="true">✕</span> Stops: ${escape(control.stops)}</p>
+    </li>`).join("");
+  return `<div class="controls-path">
+    <p class="controls-end">Rename in silver<br><code>freight_cost → freight_cost_usd</code></p>
+    <ol class="flow controls" aria-label="The four controls a rename passes before Finance sees it">${stages}</ol>
+    <p class="controls-end finance">Finance reads<br><code>shipments_v1</code>, unchanged</p>
+  </div>`;
+}
+
 // From data/generated/defects.csv with the default seed (20251231); the
 // silver check compares the pipeline's output with exactly these outcomes.
 const DEFECTS = [
@@ -282,7 +297,7 @@ function denialDiagram() {
     <p class="note">All eight probes matched grants.yaml in both rounds (<code>scripts/check_permissions.py --target ci --genie</code>).</p>`;
 }
 
-const DYNAMIC_DIAGRAMS = { ownership: ownershipDiagram, identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
+const DYNAMIC_DIAGRAMS = { ownership: ownershipDiagram, identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram, controls: controlsDiagram,
                            defects: defectsDiagram, denial: denialDiagram };
 
 function renderDiagram(name) {
