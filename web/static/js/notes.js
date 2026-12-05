@@ -88,6 +88,8 @@ export const NOTES = {
     say: [
       "Left to right: files arrive, Distribution cleans, the gate tests, the view is published, Finance builds, analysts ask.",
       "Each step runs as one identity, with only the access listed under it.",
+      "Names on the cards are catalog.schema, with the kestrel_ prefix dropped: distribution and finance are the catalogs; raw, silver, shared, and gold are schemas.",
+      "Source files land in a volume called landing inside each raw schema, for example kestrel_distribution.raw.landing.",
       "The gate sits between the domains. Nothing reaches Finance until it passes.",
     ],
   },
