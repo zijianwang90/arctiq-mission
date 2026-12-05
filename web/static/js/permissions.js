@@ -50,3 +50,10 @@ export function readable(model, principal) {
     .filter((o) => ["owns", "reads"].includes(accessLevel(model, o.catalog, o.schema, principal)))
     .map((o) => `${o.catalog}.${o.schema}`);
 }
+
+// The colour family of a principal on every slide: its domain, or the platform.
+export function domainOf(principal) {
+  if (principal.startsWith("distribution")) return "distribution";
+  if (principal.startsWith("finance")) return "finance";
+  return "platform";
+}

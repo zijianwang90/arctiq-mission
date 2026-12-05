@@ -11,7 +11,12 @@
   --series-2: #eb6834;
   --status-good: #0ca30c;
   --status-critical: #d03b3b;
-  --accent: #2a78d6;
+  /* One colour per owner on every slide. Blue and orange mean Finance and
+     Distribution only, so the page's own accent is neutral. */
+  --distribution: var(--series-2);
+  --finance: var(--series-1);
+  --platform: var(--text-secondary);
+  --accent: var(--text-secondary);
   --grid: #e4e2dc;
   --radius: 10px;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -125,11 +130,22 @@ h1 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.15; margin: 0 0 16p
 }
 .diagram.legacy { grid-template-columns: 1fr auto 1.3fr auto 1fr; }
 
+/* Owner colours ---------------------------------------------------------- */
+.dom-distribution { --dom: var(--distribution); }
+.dom-finance { --dom: var(--finance); }
+.dom-platform { --dom: var(--platform); }
+.dom.dom-dot::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+                       margin-right: 7px; background: var(--dom); vertical-align: 0.05em; }
+.box.dom { border: 2px solid var(--dom); background: color-mix(in srgb, var(--dom) 8%, var(--surface-1)); }
+.box.dom strong { color: var(--dom); }
+th.dom-top { border-top: 4px solid var(--dom); }
+th.dom-top span { color: var(--dom); }
+
 /* Ownership -------------------------------------------------------------- */
 .ownership {
-  --own-distribution: var(--series-2);
-  --own-finance: var(--series-1);
-  --own-platform: var(--text-secondary);
+  --own-distribution: var(--distribution);
+  --own-finance: var(--finance);
+  --own-platform: var(--platform);
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 16px 12px; align-items: center; max-width: 1100px; margin: 16px 0 24px;
 }
@@ -244,11 +260,12 @@ h1 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.15; margin: 0 0 16p
 .freight-chart .grid { stroke: var(--grid); stroke-width: 1; }
 .freight-chart .axis { fill: var(--text-muted); font-size: 11px; }
 .freight-chart .series-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.freight-chart .series-line.series-1 { stroke: var(--series-1); }
-.freight-chart .series-line.series-2 { stroke: var(--series-2); }
+/* series-1 is the carrier invoices (the reference); series-2 is Finance's report. */
+.freight-chart .series-line.series-1 { stroke: var(--text-primary); }
+.freight-chart .series-line.series-2 { stroke: var(--finance); }
 .freight-chart .marker { stroke: var(--surface-1); stroke-width: 2; }
-.freight-chart .marker.series-1 { fill: var(--series-1); }
-.freight-chart .marker.series-2 { fill: var(--series-2); }
+.freight-chart .marker.series-1 { fill: var(--text-primary); }
+.freight-chart .marker.series-2 { fill: var(--finance); }
 .freight-chart .hit { fill: transparent; }
 .freight-chart .point:hover .marker { r: 6; }
 .freight-chart .direct-label { fill: var(--text-secondary); font-size: 12px; }
@@ -265,8 +282,8 @@ h1 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.15; margin: 0 0 16p
   vertical-align: middle;
   background: var(--swatch);
 }
-.legend .swatch-1 { --swatch: var(--series-1); }
-.legend .swatch-2 { --swatch: var(--series-2); }
+.legend .swatch-1 { --swatch: var(--text-primary); }
+.legend .swatch-2 { --swatch: var(--finance); }
 
 /* Ledger ----------------------------------------------------------------- */
 details.ledger { margin-top: 16px; }
@@ -353,7 +370,7 @@ details.ledger summary { cursor: pointer; color: var(--text-secondary); }
 .notes-body ul { margin: 0; padding-left: 1.2em; }
 .notes-body li { margin: 4px 0; line-height: 1.4; }
 .notes-say li { font-size: 1.05rem; }
-.notes-do { border-left: 3px solid var(--series-2); padding-left: 16px; }
+.notes-do { border-left: 3px solid var(--text-primary); padding-left: 16px; }
 .notes-do li { color: var(--text-secondary); }
 .footer #notes-toggle[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
 @media (max-width: 800px) { .notes-body { grid-template-columns: minmax(0, 1fr); gap: 0; } }
@@ -368,12 +385,13 @@ details.ledger summary { cursor: pointer; color: var(--text-secondary); }
 .permissions small { color: var(--text-muted); font-weight: 400; font-size: 0.82em; }
 .permissions .catalog-row th { padding-top: 16px; background: none; border-bottom: 2px solid var(--border); }
 .permissions .catalog-row small { display: inline; margin-left: 8px; }
-.permissions tr.interface > th code { color: var(--accent); font-weight: 650; }
+.permissions tr.interface > th code { color: var(--platform); font-weight: 650; }
+/* Access levels are neutral: colour is reserved for owners. */
 .access { white-space: nowrap; }
 td.access { text-align: center; }
-.access.owns { background: var(--accent); color: #fff; font-weight: 600; }
-.access.reads { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); }
-.access.delivers { box-shadow: inset 0 0 0 1px var(--accent); }
+.access.owns { background: color-mix(in srgb, var(--text-primary) 16%, var(--surface-1)); font-weight: 700; }
+.access.reads { background: var(--surface-2); }
+.access.delivers { box-shadow: inset 0 0 0 1px var(--text-muted); }
 .access.none { color: var(--text-muted); }
 .permissions td.access { border: 2px solid var(--surface-0); border-radius: 6px; }
 .permissions-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; }
@@ -389,7 +407,7 @@ td.access { text-align: center; }
 /* Identities ------------------------------------------------------------- */
 .identities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 900px; margin: 8px 0 24px; }
 .identities .card h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 2px; }
-.identities .card .sub { font-size: 0.9rem; margin: 0; padding-bottom: 12px; border-bottom: 2px solid var(--accent); }
+.identities .card .sub { font-size: 0.9rem; margin: 0; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
 .identity-list { margin: 0; display: grid; gap: 2px; }
 .identity-list dt { font-weight: 600; font-size: 0.95rem; margin-top: 12px; }
 .identity-list dd { margin: 0; color: var(--text-secondary); }
@@ -403,12 +421,14 @@ td.access { text-align: center; }
               border-radius: var(--radius); padding: 12px 14px; font-size: 0.9rem; }
 .flow-stage:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 40%;
                                       color: var(--text-muted); font-size: 1.1rem; }
-.flow-stage.gate { border: 2px solid var(--accent); }
+.flow-stage.gate { border: 2px solid var(--platform); }
 .flow-stage h2 { font-size: 1rem; margin: 2px 0 6px; }
 .flow-step { margin: 0; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .flow-what { margin: 0 0 8px; color: var(--text-secondary); }
-.flow-identity { display: inline-block; margin: 0 0 10px; padding: 1px 8px; border-radius: 999px;
-                 background: var(--surface-2); font-size: 0.85rem; font-weight: 600; }
+.flow-identity { display: inline-block; margin: 0 0 10px; padding: 1px 10px; border-radius: 999px;
+                 border: 2px solid var(--dom, var(--border));
+                 background: color-mix(in srgb, var(--dom, var(--surface-2)) 12%, var(--surface-1));
+                 font-size: 0.85rem; font-weight: 600; }
 .flow-touches { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.85rem; }
 .flow-touches li { display: grid; gap: 2px; justify-items: start; }
 .flow-touches .access { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.85em; }

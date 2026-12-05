@@ -5,7 +5,7 @@ import { FLOW, OWNERSHIP } from "./flow.js";
 import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
 import { notesFor } from "./notes.js";
-import { accessMatrix, readable } from "./permissions.js";
+import { accessMatrix, domainOf, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
@@ -73,12 +73,12 @@ function renderPoints(points) {
 const DIAGRAMS = {
   legacy: `
     <div class="diagram legacy" role="img" aria-label="Distribution and Finance loaders both write to one shared schema; the month-end report reads it directly">
-      <div class="box"><strong>Distribution loader</strong><small>appends shipment events</small></div>
+      <div class="box dom dom-distribution"><strong>Distribution loader</strong><small>appends shipment events</small></div>
       <div class="arrow">writes →</div>
       <div class="box shared"><strong>kestrel_legacy.shared_db</strong><small>shipments · order_lines · products · warehouses</small></div>
       <div class="arrow">← writes</div>
-      <div class="box"><strong>Finance loader</strong><small>appends order lines</small></div>
-      <div class="box wide"><strong>month_end_report</strong><small>reads Distribution's shipments table directly</small></div>
+      <div class="box dom dom-finance"><strong>Finance loader</strong><small>appends order lines</small></div>
+      <div class="box wide dom dom-finance"><strong>month_end_report</strong><small>Finance's report reads Distribution's shipments table directly</small></div>
     </div>`,
 };
 
@@ -109,22 +109,25 @@ function ownershipDiagram() {
 
 const IDENTITIES = {
   servicePrincipals: [
-    ["Platform SP", "Creates catalogs, applies grants, runs the gate and publish. Deployed from GitHub Actions."],
-    ["Distribution SP", "Runs Distribution's pipeline."],
-    ["Finance SP", "Runs Finance's pipeline."],
+    ["platform", "Platform SP", "Creates catalogs, applies grants, runs the gate and publish. Deployed from GitHub Actions."],
+    ["distribution_deployer", "Distribution SP", "Runs Distribution's pipeline."],
+    ["finance_deployer", "Finance SP", "Runs Finance's pipeline."],
   ],
   groups: [
-    ["Distribution engineers", "Build Distribution's data."],
-    ["Finance engineers", "Build Finance's data."],
-    ["Finance analysts", "Read Finance's reports and ask Genie."],
+    ["distribution_engineers", "Distribution engineers", "Build Distribution's data."],
+    ["finance_engineers", "Finance engineers", "Build Finance's data."],
+    ["finance_analysts", "Finance analysts", "Read Finance's reports and ask Genie."],
   ],
 };
+
+// The colour classes for a principal: its domain, or the platform.
+const dom = (principal) => `dom dom-${domainOf(principal)}`;
 
 function identitiesDiagram() {
   const column = (title, sub, rows) => `
     <div class="card"><h2>${title}</h2><p class="sub">${sub}</p>
-      <dl class="identity-list">${rows.map(([name, what]) =>
-        `<dt>${escape(name)}</dt><dd>${escape(what)}</dd>`).join("")}</dl></div>`;
+      <dl class="identity-list">${rows.map(([key, name, what]) =>
+        `<dt class="${dom(key)} dom-dot">${escape(name)}</dt><dd>${escape(what)}</dd>`).join("")}</dl></div>`;
   return `<div class="identities">
     ${column("Service principals", "Run jobs. Nobody signs in as them.", IDENTITIES.servicePrincipals)}
     ${column("Groups", "For people.", IDENTITIES.groups)}
@@ -157,7 +160,7 @@ const SCHEMA_NOTES = {
 function principalHeader(principal) {
   const [name, role] = PRINCIPAL_LABELS[principal.key] ?? [principal.name, principal.kind];
   const kind = principal.kind === "group" ? "group" : "service principal";
-  return `<th scope="col" title="${escape(principal.name)} (${kind})"><span>${escape(name)}</span><small>${escape(role)}</small></th>`;
+  return `<th scope="col" class="${dom(principal.key)} dom-top" title="${escape(principal.name)} (${kind})"><span>${escape(name)}</span><small>${escape(role)}</small></th>`;
 }
 
 function permissionsDiagram(model) {
@@ -195,7 +198,7 @@ function rolesDiagram(model) {
       const ok = allowed.has(name);
       return `<li class="${ok ? "status-good" : "status-muted"}"><span class="icon" aria-hidden="true">${ok ? "✓" : "✕"}</span> <code>${escape(name)}</code> <span class="visually-hidden">${ok ? "readable" : "denied"}</span></li>`;
     }).join("");
-    return `<div class="card role-card"><h2>${title}</h2><p class="sub">${purpose}</p>
+    return `<div class="card role-card"><h2 class="${dom(key)} dom-dot">${title}</h2><p class="sub">${purpose}</p>
       <p class="role-count">${allowed.size} of ${schemas.length} schemas readable</p><ul class="role-list">${items}</ul></div>`;
   };
   return `<div class="roles">
@@ -223,7 +226,7 @@ function flowDiagram() {
       <p class="flow-step">${index + 1}</p>
       <h2>${escape(stage.title)}</h2>
       <p class="flow-what">${escape(stage.what)}</p>
-      <p class="flow-identity" title="Runs as">${escape(FLOW_IDENTITIES[stage.runsAs] ?? stage.runsAs)}</p>
+      <p class="flow-identity ${dom(stage.runsAs)}" title="Runs as">${escape(FLOW_IDENTITIES[stage.runsAs] ?? stage.runsAs)}</p>
       <ul class="flow-touches">${touches(stage)}</ul>
     </li>`).join("");
   return `<ol class="flow" aria-label="Data flow from source files to Genie, with the identity that runs each step">${stages}</ol>`;
@@ -247,7 +250,7 @@ function defectsDiagram() {
     <table class="defects">
       <thead><tr><th>Domain</th><th>Defect in the raw files</th><th class="num">Rows</th><th>Outcome in silver</th></tr></thead>
       <tbody>${DEFECTS.map(([domain, defect, rows, outcome]) => `
-        <tr><td>${domain}</td><td>${escape(defect)}</td><td class="num">${rows.toLocaleString("en-US")}</td><td>${escape(outcome)}</td></tr>`).join("")}
+        <tr><td class="${dom(domain.toLowerCase())} dom-dot">${domain}</td><td>${escape(defect)}</td><td class="num">${rows.toLocaleString("en-US")}</td><td>${escape(outcome)}</td></tr>`).join("")}
       </tbody>
       <tfoot><tr><th colspan="2">Injected defects</th><td class="num">${total.toLocaleString("en-US")}</td>
         <td><span class="status-good"><span class="icon" aria-hidden="true">✓</span></span> 56,337 shipments and 563 quarantined rows match the specification</td></tr></tfoot>
@@ -272,7 +275,7 @@ function denialDiagram() {
     <table class="denials" aria-label="Queries run as the Finance test user">
       <thead><tr><th>Test user's groups include</th><th>SELECT 1 FROM</th><th>Result</th></tr></thead>
       <tbody>${DENIAL_CHECKS.map(([group, object, result, error]) => `
-        <tr><td><code>${group}</code></td><td><code>${object}</code></td>
+        <tr><td class="${dom(group)} dom-dot"><code>${group}</code></td><td><code>${object}</code></td>
           <td class="${result === "allowed" ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${result === "allowed" ? "✓" : "✕"}</span> ${result === "allowed" ? "Allowed" : "Denied"}${error ? `<small>${escape(error)}</small>` : ""}</td></tr>`).join("")}
       </tbody>
     </table>
@@ -394,7 +397,7 @@ function renderStop(frame) {
       ${banner}
       <div class="stop-grid">
         <div class="card">
-          <h2>What Finance sees</h2>
+          <h2 class="dom dom-finance dom-dot">What Finance sees</h2>
           <p class="sub">Month-end report, ${monthName} to date</p>
           ${figuresTable(current.reported, silent ? ["freight", "gross_margin"] : [])}
           <p class="status-line status-good"><span class="icon" aria-hidden="true">✓</span> All loads succeeded · ${head.errors_raised} errors raised</p>
@@ -470,7 +473,7 @@ function renderPlatformStop(frame) {
       </div><span class="loader-tag">New platform</span></div>
       <div class="stop-grid">
         <div class="card">
-          <h2>What Finance sees</h2>
+          <h2 class="dom dom-finance dom-dot">What Finance sees</h2>
           <p class="sub">gold.month_end_margin, ${escape(current.month)} to date</p>
           ${figuresTable(current.reported, [])}
           <p class="status-line ${matches ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${matches ? "✓" : "✕"}</span> ${months} of ${stop.months.length} months match the reference</p>
