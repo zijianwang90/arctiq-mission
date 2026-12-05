@@ -120,3 +120,10 @@ def test_platform_timeline_is_served(evidence, static):
 
 def test_genie_results_are_served(evidence, static):
     assert client(evidence, static).get("/api/genie").json() == {"main": None, "control": None}
+
+
+def test_page_files_are_revalidated_so_an_edit_shows_on_reload(evidence, static):
+    (static / "app.js").write_text("export {};")
+    app = client(evidence, static)
+    for path in ("/", "/app.js"):
+        assert app.get(path).headers["cache-control"] == "no-cache"
