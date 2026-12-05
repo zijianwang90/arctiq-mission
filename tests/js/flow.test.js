@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { FLOW } from "../../web/static/js/flow.js";
+import { DAY, FLOW } from "../../web/static/js/flow.js";
 import { accessLevel } from "../../web/static/js/permissions.js";
 
 // A minimal reader for src/platform/grants.yaml, in the shape of /api/grants.
@@ -64,3 +64,32 @@ test("Finance's pipeline reads Distribution only through shared", () => {
   const distribution = finance.touches.filter((t) => t.schema.startsWith("kestrel_distribution."));
   assert.deepEqual(distribution, [{ schema: "kestrel_distribution.shared", access: "reads" }]);
 });
+
+// The day shown on the slide must match the generated files and the recorded
+// report. Both are untracked, so CI skips this; run npm test locally after
+// generating data and recording the timeline.
+const root = new URL("../../", import.meta.url);
+const generated = new URL("data/generated/", root);
+const report = new URL("evidence/dev/report-platform-2025-12-10.json", root);
+const local = fs.existsSync(generated) && fs.existsSync(report);
+
+test("the day on the data flow slide matches the generated files and the report",
+  { skip: !local && "no generated data or recorded evidence" }, () => {
+    const file = (path) => fs.readFileSync(new URL(path, generated), "utf8").trim().split("\n");
+    const events = file(`raw/distribution/shipments/${DAY.date}.jsonl`).map((line) => JSON.parse(line));
+    const orderLines = file(`raw/finance/order_lines/${DAY.date}.csv`).slice(1);
+    const ids = new Set(events.map((e) => e.event_id));
+    const [header, ...rows] = file("defects.csv");
+    const col = header.split(",");
+    const defects = rows.map((r) => r.split(",")).filter((r) => ids.has(r[col.indexOf("event_id")]));
+    const count = (outcome) => defects.filter((r) => r[col.indexOf("outcome")] === outcome).length;
+    const lines = new Set(events.map((e) => e.shipment_line_id));
+    const gold = JSON.parse(fs.readFileSync(report, "utf8")).months.at(-1).reported;
+
+    assert.deepEqual({
+      shipmentEvents: events.length, orderLines: orderLines.length,
+      recovered: count("recovered"), removed: count("removed_by_deduplication"),
+      quarantined: count("quarantined"), silverAdded: lines.size - count("quarantined"),
+      freight: gold.freight, grossMargin: gold.gross_margin,
+    }, (({ date, ...figures }) => figures)(DAY));
+  });

@@ -2,11 +2,29 @@
 // the ci target and what it does to each schema. tests/js/flow.test.js checks
 // every claimed access against src/platform/grants.yaml.
 
+// One day of the flow, December 10, 2025: the day the legacy report was found
+// wrong. Counted from data/generated with seed 20251231 and from
+// evidence/dev/report-platform-2025-12-10.json; tests/js/flow.test.js checks
+// them when those files are present.
+export const DAY = {
+  date: "2025-12-10",
+  shipmentEvents: 101,
+  orderLines: 86,
+  recovered: 12,
+  removed: 3,
+  quarantined: 1,
+  silverAdded: 97,
+  freight: "39308.06",
+  grossMargin: "438757.74",
+};
+
+const usd = (value) => `$${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+
 export const FLOW = [
   {
     id: "deliver",
     title: "Deliver files",
-    what: "Seeded files into landing volumes",
+    what: `${DAY.shipmentEvents} shipment events and ${DAY.orderLines} order lines land in raw`,
     runsAs: "platform",
     touches: [
       { schema: "kestrel_distribution.raw", access: "delivers" },
@@ -16,7 +34,7 @@ export const FLOW = [
   {
     id: "distribution",
     title: "Clean shipments",
-    what: "Lakeflow: raw → silver, bad rows quarantined",
+    what: `${DAY.recovered} fixed, ${DAY.removed} duplicates dropped, ${DAY.quarantined} quarantined: ${DAY.silverAdded} rows into silver`,
     runsAs: "distribution_deployer",
     touches: [
       { schema: "kestrel_distribution.raw", access: "owns" },
@@ -26,7 +44,7 @@ export const FLOW = [
   {
     id: "gate",
     title: "Contract gate",
-    what: "Test the candidate view: contract, data, Finance's query",
+    what: "Contract, data, and Finance's query pass on the candidate view",
     runsAs: "platform",
     gate: true,
     touches: [
@@ -38,7 +56,7 @@ export const FLOW = [
   {
     id: "publish",
     title: "Publish view",
-    what: "Replace shared.shipments_v1",
+    what: "shared.shipments_v1 updated",
     runsAs: "platform",
     touches: [
       { schema: "kestrel_distribution.shared", access: "owns" },
@@ -47,7 +65,7 @@ export const FLOW = [
   {
     id: "finance",
     title: "Build report",
-    what: "Lakeflow: silver + shared → gold margin",
+    what: `December to date in gold: freight ${usd(DAY.freight)}, margin ${usd(DAY.grossMargin)}`,
     runsAs: "finance_deployer",
     touches: [
       { schema: "kestrel_distribution.shared", access: "reads" },
@@ -58,7 +76,7 @@ export const FLOW = [
   {
     id: "genie",
     title: "Ask Genie",
-    what: "Questions over gold only",
+    what: "Analysts ask questions over gold only",
     runsAs: "finance_analysts",
     touches: [
       { schema: "kestrel_finance.gold", access: "reads" },

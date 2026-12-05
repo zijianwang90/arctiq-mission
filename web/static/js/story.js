@@ -80,8 +80,8 @@ const SLIDES = {
   flow: {
     act: "design",
     kicker: "New platform · Data flow",
-    title: "Data flow: one identity per step",
-    lead: "Nothing reaches Finance until the gate passes.",
+    title: "One day of data: December 10, 2025",
+    lead: "Every daily refresh runs these steps, each as one identity. Nothing reaches Finance until the gate passes.",
     diagram: "flow",
     points: [],
   },

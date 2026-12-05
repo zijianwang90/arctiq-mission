@@ -86,7 +86,9 @@ export const NOTES = {
   },
   flow: {
     say: [
-      "Left to right: files arrive, Distribution cleans, the gate tests, the view is published, Finance builds, analysts ask.",
+      "This is one real day, December 10: the day the legacy report was found wrong.",
+      "101 shipment events and 86 order lines arrive. Distribution fixes 12 bad rows, drops 3 duplicates, quarantines 1, and adds 97 rows to silver.",
+      "The gate passes, the view is published, and Finance's gold shows December freight of 39,308 dollars, matching the invoices.",
       "Each step runs as one identity, with only the access listed under it.",
       "Names on the cards are catalog.schema, with the kestrel_ prefix dropped: distribution and finance are the catalogs; raw, silver, shared, and gold are schemas.",
       "Source files land in a volume called landing inside each raw schema, for example kestrel_distribution.raw.landing.",
