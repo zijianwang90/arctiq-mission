@@ -348,7 +348,8 @@ td.access { text-align: center; }
 
 /* Data flow --------------------------------------------------------------- */
 .flow { list-style: none; padding: 0; margin: 20px 0 8px; display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 22px; }
+        grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px; }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
 .flow-stage { position: relative; background: var(--surface-1); border: 1px solid var(--border);
               border-radius: var(--radius); padding: 12px 14px; font-size: 0.9rem; }
 .flow-stage:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 40%;
@@ -357,9 +358,11 @@ td.access { text-align: center; }
 .flow-stage h2 { font-size: 1rem; margin: 2px 0 6px; }
 .flow-step { margin: 0; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .flow-what { margin: 0 0 8px; color: var(--text-secondary); }
-.flow-identity { margin: 0 0 6px; }
-.flow-touches { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 0.85rem; }
-.flow-touches .access { display: inline-block; min-width: 6.5em; padding: 1px 6px; border-radius: 4px; text-align: center; font-size: 0.85em; }
+.flow-identity { display: inline-block; margin: 0 0 10px; padding: 1px 8px; border-radius: 999px;
+                 background: var(--surface-2); font-size: 0.85rem; font-weight: 600; }
+.flow-touches { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.85rem; }
+.flow-touches li { display: grid; gap: 2px; justify-items: start; }
+.flow-touches .access { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.85em; }
 
 /* Migration, replay, and questions ---------------------------------------- */
 .defects, .denials, .genie-table { width: 100%; border-collapse: collapse; margin: 20px 0 8px; font-size: 0.92rem; }
@@ -392,4 +395,4 @@ td.access { text-align: center; }
 .control-failures { display: grid; gap: 10px; padding-left: 20px; max-width: 900px; }
 .control-failures .answer { display: block; color: var(--text-secondary); }
 .note { color: var(--text-muted); font-size: 0.9rem; }
-.flow-touches code { overflow-wrap: anywhere; }
+.flow-touches code { font-size: 0.85em; }

@@ -78,9 +78,9 @@ export const NOTES = {
   },
   flow: {
     say: [
-      "Left to right, from source files to a Finance answer.",
-      "Each step runs as its own identity, and each only touches what it owns.",
-      "The contract gate sits between the domains. Nothing reaches Finance until it passes.",
+      "Left to right: files arrive, Distribution cleans, the gate tests, the view is published, Finance builds, analysts ask.",
+      "Each step runs as one identity, with only the access listed under it.",
+      "The gate sits between the domains. Nothing reaches Finance until it passes.",
     ],
   },
   controls: {

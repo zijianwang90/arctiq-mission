@@ -162,17 +162,27 @@ function rolesDiagram(model) {
   </div>`;
 }
 
+const FLOW_IDENTITIES = {
+  platform: "Platform SP",
+  distribution_deployer: "Distribution SP",
+  finance_deployer: "Finance SP",
+  finance_analysts: "Finance analysts",
+};
+
 function flowDiagram() {
-  const label = (key) => (PRINCIPAL_LABELS[key] ?? [key, ""]).join(" ");
+  const touches = (stage) => ["owns", "delivers", "reads"].map((access) => {
+    const schemas = stage.touches.filter((t) => t.access === access);
+    if (!schemas.length) return "";
+    return `<li><span class="access ${access}">${LEVELS[access]}</span>${schemas.map((t) =>
+      `<code>${escape(t.schema.replace("kestrel_", "")).replace(/[._]/g, "$&<wbr>")}</code>`).join("")}</li>`;
+  }).join("");
   const stages = FLOW.map((stage, index) => `
     <li class="flow-stage${stage.gate ? " gate" : ""}">
-      <p class="flow-step">Step ${index + 1}</p>
+      <p class="flow-step">${index + 1}</p>
       <h2>${escape(stage.title)}</h2>
       <p class="flow-what">${escape(stage.what)}</p>
-      <p class="flow-identity">Runs as <strong>${escape(label(stage.runsAs))}</strong></p>
-      <ul class="flow-touches">${stage.touches.map((t) => `
-        <li><span class="access ${t.access}">${LEVELS[t.access]}</span> <code>${escape(t.schema.replace("kestrel_", ""))}</code></li>`).join("")}
-      </ul>
+      <p class="flow-identity" title="Runs as">${escape(FLOW_IDENTITIES[stage.runsAs] ?? stage.runsAs)}</p>
+      <ul class="flow-touches">${touches(stage)}</ul>
     </li>`).join("");
   return `<ol class="flow" aria-label="Data flow from source files to Genie, with the identity that runs each step">${stages}</ol>`;
 }

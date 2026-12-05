@@ -5,8 +5,8 @@
 export const FLOW = [
   {
     id: "deliver",
-    title: "Source files arrive",
-    what: "The deliver_sources job regenerates the seeded data, checks the checksums, and drops each day's files into the landing volumes.",
+    title: "Deliver files",
+    what: "Seeded files into landing volumes",
     runsAs: "platform",
     touches: [
       { schema: "kestrel_distribution.raw", access: "delivers" },
@@ -15,8 +15,8 @@ export const FLOW = [
   },
   {
     id: "distribution",
-    title: "Distribution cleans shipments",
-    what: "Lakeflow pipeline: raw events to silver. Expectations send invalid rows to quarantine.",
+    title: "Clean shipments",
+    what: "Lakeflow: raw → silver, bad rows quarantined",
     runsAs: "distribution_deployer",
     touches: [
       { schema: "kestrel_distribution.raw", access: "owns" },
@@ -26,7 +26,7 @@ export const FLOW = [
   {
     id: "gate",
     title: "Contract gate",
-    what: "Builds the candidate shipments_v1 and checks its contract, its data, and Finance's month-end query against it. A failure stops here.",
+    what: "Test the candidate view: contract, data, Finance's query",
     runsAs: "platform",
     gate: true,
     touches: [
@@ -37,8 +37,8 @@ export const FLOW = [
   },
   {
     id: "publish",
-    title: "Publish the interface",
-    what: "Replaces shared.shipments_v1, an explicit projection of silver, only after the gate passes.",
+    title: "Publish view",
+    what: "Replace shared.shipments_v1",
     runsAs: "platform",
     touches: [
       { schema: "kestrel_distribution.shared", access: "owns" },
@@ -46,8 +46,8 @@ export const FLOW = [
   },
   {
     id: "finance",
-    title: "Finance builds the report",
-    what: "Lakeflow pipeline: order lines to silver, joined with the published shipments into gold month-end margin.",
+    title: "Build report",
+    what: "Lakeflow: silver + shared → gold margin",
     runsAs: "finance_deployer",
     touches: [
       { schema: "kestrel_distribution.shared", access: "reads" },
@@ -57,8 +57,8 @@ export const FLOW = [
   },
   {
     id: "genie",
-    title: "Analysts ask Genie",
-    what: "The Genie space answers questions over gold only, with instructions and trusted example queries.",
+    title: "Ask Genie",
+    what: "Questions over gold only",
     runsAs: "finance_analysts",
     touches: [
       { schema: "kestrel_finance.gold", access: "reads" },

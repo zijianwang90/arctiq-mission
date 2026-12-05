@@ -72,8 +72,8 @@ const SLIDES = {
   flow: {
     act: "design",
     kicker: "New platform · Data flow",
-    title: "From source files to a Finance answer, one owner per step",
-    lead: "Each step runs as its own identity. The platform's steps sit between the domains: nothing reaches Finance until the gate passes.",
+    title: "Data flow: one identity per step",
+    lead: "Nothing reaches Finance until the gate passes.",
     diagram: "flow",
     points: [],
   },
