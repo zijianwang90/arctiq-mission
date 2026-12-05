@@ -1,0 +1,258 @@
+// Speaker notes for rehearsing the presentation: what to say on each frame,
+// and the live step to perform there, if any. Live steps follow
+// docs/demo-runbook.md; figures come from the evidence recorded at b5e9fc3.
+
+export const NOTES = {
+  title: {
+    say: [
+      "I'm going to tell this as one business timeline at Kestrel Group.",
+      "First the incident on today's setup, then the same change on the new platform.",
+      "Everything you'll see ran on Databricks Free Edition, with synthetic data.",
+    ],
+    do: [
+      "Check the top bar: \"Live · dev\" (or \"Replay\" if running read-only).",
+      "Tabs ready: pull requests #12 and #13, the last clean deploy.yml run, the ci Genie space as the Finance test user, a terminal in the repo.",
+    ],
+  },
+  challenge: {
+    say: [
+      "Two asks pull against each other: units want to own their data, the CIO fears every unit doing it differently.",
+      "The two domains here: Distribution produces shipments and freight; Finance needs freight for margin.",
+      "Last quarter a column rename broke Finance's month-end report, and nobody noticed for nine days.",
+      "Let's replay that incident first.",
+    ],
+  },
+  legacySystem: {
+    say: [
+      "Today both teams write to one shared schema.",
+      "Finance's report reads Distribution's table directly. There is no interface between them.",
+      "Schema evolution is on, so new columns are simply added.",
+    ],
+  },
+  "stop-2025-11-30": {
+    say: [
+      "The clock has run January to November on loader v1.",
+      "November closes and the report matches the carrier invoices to the cent.",
+      "Left card is what Finance sees; the other card is the reference answer from the ground truth.",
+    ],
+    do: ["Optional: open the ledger to show all eleven months matching."],
+  },
+  rename: {
+    say: [
+      "December 1: Distribution ships loader v2, a tidy-up that renames freight_cost to freight_cost_usd.",
+      "Their tests pass. Nobody tells Finance, because nothing Finance uses should depend on it.",
+    ],
+  },
+  "stop-2025-12-02": {
+    say: [
+      "Day two. Every load succeeded, zero errors.",
+      "But freight in Finance's report is empty. The invoices say about 9,400 dollars.",
+      "The truth card is greyed out: nobody is checking yet.",
+    ],
+  },
+  "stop-2025-12-10": {
+    say: [
+      "December 10: a carrier invoice reconciliation finds the gap.",
+      "39,308 dollars of freight is missing, so gross margin is overstated by the same amount.",
+      "Nine days, and not one error was raised.",
+    ],
+    do: [
+      "Point at the chart: invoices climb, the report stays flat.",
+      "Optional, live only: Operator → Legacy, 2025-12-10 → Check report only. The workspace gives the same result.",
+    ],
+  },
+  whySilent: {
+    say: [
+      "Why nobody noticed: the old column is NULL for every new row, and SUM ignores NULL.",
+      "So the report didn't break. It became quietly wrong.",
+      "Three failures: a breaking change shipped, nothing tested it against its consumer, and nothing compared the report to an independent source.",
+      "The new platform answers each of these.",
+    ],
+  },
+  ownership: {
+    say: [
+      "Each domain owns its own catalog. The platform team owns the paved road: catalogs, permissions, contracts, deployment.",
+      "Distribution publishes one view, shared.shipments_v1. That's the only thing Finance reads.",
+    ],
+  },
+  flow: {
+    say: [
+      "Left to right, from source files to a Finance answer.",
+      "Each step runs as its own identity, and each only touches what it owns.",
+      "The contract gate sits between the domains. Nothing reaches Finance until it passes.",
+    ],
+  },
+  controls: {
+    say: [
+      "A rename now has to get past four controls.",
+      "One: internal and public names are decoupled, so an internal rename changes nothing for Finance.",
+      "Two: published contracts are append-only, checked against main, even if the PR edits the contract.",
+      "Three: Finance's month-end query runs against the candidate view before publishing.",
+      "Four: publishing only runs after the gate passes. A breaking change needs a new version.",
+    ],
+  },
+  permissions: {
+    say: [
+      "This table isn't drawn by hand. It's computed from grants.yaml, the file the reconciler applies on every deploy.",
+      "Note the shared row: it's the only Distribution schema Finance can read.",
+      "A repeat deploy finds nothing to change.",
+    ],
+  },
+  roles: {
+    say: [
+      "Two kinds of Finance user. Engineers build Finance's data; analysts only read the reports.",
+      "Access is only through groups. Neither group sees Distribution's internal tables.",
+      "I checked this as the Finance test user, not as admin: 8 of 8 matched.",
+      "One lesson: a new group membership took about 13 minutes to apply.",
+    ],
+  },
+  determinism: {
+    say: [
+      "Every number here can be regenerated.",
+      "A seeded generator builds the ground truth, injects defects, and computes reference answers with no Databricks code.",
+      "That reference is what every report and every Genie answer is checked against.",
+    ],
+  },
+  rebuild: {
+    say: [
+      "Migration. The platform is rebuilt from the repository, not configured by hand.",
+      "One admin step per workspace. Everything else runs from GitHub Actions as the platform service principal.",
+      "Two clean rebuilds gave identical results, and the grant check after them found zero changes.",
+      "Honest note: the first clean rebuild failed, a chicken-and-egg in the gate. PR #24 fixed it.",
+    ],
+    do: [
+      "Switch to the clean deploy.yml run tab. Open the step \"Check that ownership and grants match\". Expect: 10 catalogs and schemas, 0 changes needed.",
+      "Then start the permission check in the terminal now (takes ~30 s; result shown two frames later).",
+    ],
+  },
+  cleaning: {
+    say: [
+      "The data is deliberately messy: about 11,500 injected defects.",
+      "Each one is either recovered or quarantined, and silver is compared with the spec row by row.",
+      "Example: a shipment at 9 pm on December 31 local time is January 1 in UTC. It belongs to January.",
+    ],
+  },
+  denial: {
+    say: [
+      "The sharing boundary, run as the Finance test user with its own login.",
+      "Finance reads the published view. Distribution's silver and raw are denied by Unity Catalog.",
+    ],
+    do: [
+      "In the terminal: uv run python scripts/check_permissions.py --target ci --profile arctiq-finance",
+      "Expect eight OK lines: shared and Finance's schemas allowed, Distribution's internals denied.",
+      "If it fails or hangs: stay on this frame, it shows the recorded result.",
+    ],
+  },
+  "platform-2025-11-30": {
+    say: [
+      "Same history, January to November, loaded into the new platform.",
+      "Same November close as legacy: every month matches the reference.",
+      "So the migration changed the plumbing, not the numbers.",
+    ],
+  },
+  "pr-breaking": {
+    say: [
+      "Now the same rename, as a pull request on the new platform.",
+      "It renames the column in the published view itself.",
+      "The gate builds the candidate view, sees it no longer matches its contract, and GitHub refuses to merge.",
+    ],
+    do: [
+      "Switch to pull request #13 → Checks. Show \"workspace contract gate\" failed with \"freight_cost: missing from the view\", and the merge box says blocked.",
+    ],
+  },
+  "pr-compatible": {
+    say: [
+      "The compatible version: rename the internal column, and the view projects it back to freight_cost.",
+      "Finance's query ran on the candidate: 352 of 352 rows identical. It merged.",
+      "Distribution keeps the freedom to change its internals.",
+    ],
+    do: ["Optional: show pull request #12, merged with all four checks green."],
+  },
+  "platform-2025-12-10": {
+    say: [
+      "December 10 again, the day legacy was found wrong.",
+      "On the new platform December freight is there: 39,308 dollars, matching the invoices.",
+      "Side by side, the legacy report is overstated by exactly that amount.",
+    ],
+  },
+  "platform-2025-12-31": {
+    say: [
+      "December closes on the new platform. Every month matches the reference.",
+      "Same people, same change, different outcome.",
+    ],
+  },
+  genieHow: {
+    say: [
+      "Finance also wants to ask questions in plain English, with Genie.",
+      "An answer only counts if it matches an independent calculation from the ground truth.",
+      "Ten questions, each asked twice in new conversations. We check the result table, not just the text.",
+      "A control space without guidance shows what the instructions are worth.",
+    ],
+    do: [
+      "Switch to the ci Genie space as the Finance test user. Ask: \"What was our total revenue in 2025?\" Expect 56,879,101.56 USD.",
+      "Fallback: check_permissions.py --target ci --profile arctiq-finance --genie.",
+    ],
+  },
+  "genie-results": {
+    say: [
+      "With the definitions in place, 20 of 20 answers match the reference.",
+      "Each tick is one attempt. Genie's SQL is under each answer if anyone asks.",
+    ],
+    do: ["If the live answer differed: Genie isn't deterministic. Compare it with the reference column here."],
+  },
+  "genie-control": {
+    say: [
+      "Without definitions: 15 of 20.",
+      "None of the wrong answers was an error. Each was stated confidently.",
+      "One reported zero freight for a month with no data: the same silent error as the incident.",
+    ],
+  },
+  ai: {
+    say: [
+      "AI wrote most of the code here, test first.",
+      "What caught its mistakes was the real workspace and the independent reference answers.",
+      "The workspace taught things no model predicted: account groups, pipeline owners, the 13-minute delay, a gate deadlock, emails leaking into evidence.",
+      "So AI answers get the same control as the report: checked against an independent source.",
+    ],
+  },
+  limits: {
+    say: [
+      "Everything ran on Free Edition. The limits I hit, and the workaround for each.",
+      "Biggest one: a single workspace, so dev and ci are separated by catalog prefix, not by workspace.",
+    ],
+  },
+  recommendations: {
+    say: [
+      "In production the model stays the same: domains own data, the platform owns the road.",
+      "What changes: separate workspaces with approvals, groups from the identity provider, OIDC instead of a secret.",
+      "Most important: scheduled reconciliation against an independent source. That would have caught the incident on day one.",
+    ],
+  },
+  evidence: {
+    say: [
+      "Every requirement has a command and a result behind it.",
+      "All figures come from evidence files written by the scripts, at a recorded commit.",
+      "Happy to rerun any of it. Questions?",
+    ],
+    do: ["Leave this frame up for Q&A."],
+  },
+};
+
+const BY_KIND = {
+  stop: (frame) => (frame.stop.date > "2025-11-30" ? {
+    say: [
+      "Another day of loader v2. Every load succeeded, zero errors.",
+      "Freight in the report stays empty while the invoices keep growing.",
+      "The gap in margin grows every day, and nobody is looking yet.",
+    ],
+  } : null),
+  missing: (frame) => ({
+    say: ["This part wasn't recorded on this copy of the page."],
+    do: [`Record it before presenting: ${frame.body}`],
+  }),
+};
+
+export function notesFor(frame) {
+  if (!frame) return null;
+  return NOTES[frame.id] ?? BY_KIND[frame.kind]?.(frame) ?? null;
+}

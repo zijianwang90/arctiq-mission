@@ -2,6 +2,8 @@
 
 The presentation is one page, `web/serve.py`, that steps through Kestrel's business timeline: the legacy system up to the incident, the new platform's design, the migration, the same change on the new platform, Finance's questions, and the closing. Each frame has an anchor, so `http://127.0.0.1:8000/#denial` opens that frame. Arrow keys or space move between frames.
 
+For rehearsal, press `N` (or the Notes button, or open `http://127.0.0.1:8000/?notes`) to show speaker notes under each frame: what to say, the live step to perform there, the next frame, and a timer. The notes are in `web/static/js/notes.js` and follow the sequence below.
+
 ## Before the presentation
 
 Two Databricks CLI profiles are needed on the presenting laptop:

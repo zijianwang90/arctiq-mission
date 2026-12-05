@@ -4,6 +4,7 @@ import { freightSeries, renderFreightChart } from "./chart.js";
 import { FLOW } from "./flow.js";
 import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
+import { notesFor } from "./notes.js";
 import { accessMatrix, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
 
@@ -11,7 +12,8 @@ const $ = (id) => document.getElementById(id);
 const escape = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const state = { frames: [], index: 0, health: { read_only: true, target: "replay" }, grants: null };
+const state = { frames: [], index: 0, health: { read_only: true, target: "replay" }, grants: null,
+                notes: { open: false, startedAt: 0, timer: 0 } };
 
 // Data ---------------------------------------------------------------------
 
@@ -503,7 +505,62 @@ function show(index, { focus = false } = {}) {
   $("prev").disabled = state.index === 0;
   $("next").disabled = state.index === state.frames.length - 1;
   history.replaceState(null, "", `#${frame.id}`);
+  renderNotes();
   if (focus) $("stage").focus();
+}
+
+// Speaker notes ------------------------------------------------------------
+
+const NOTES_KEY = "kestrel-notes";
+
+function frameLabel(frame) {
+  if (!frame) return "";
+  if (frame.title) return frame.title;
+  if (frame.stop) return `${frame.kind === "platformStop" ? "New platform" : "Legacy"} report, ${formatDate(frame.stop.date)}`;
+  if (frame.kind === "genie") return "Genie results";
+  if (frame.kind === "genieControl") return "Genie without guidance";
+  return frame.id;
+}
+
+function renderNotes() {
+  if (!state.notes.open) return;
+  const frame = state.frames[state.index];
+  const notes = notesFor(frame);
+  const next = state.frames[state.index + 1];
+  $("notes-next").textContent = next ? `Next: ${frameLabel(next)}` : "Last frame";
+  const list = (lines) => `<ul>${lines.map((line) => `<li>${escape(line)}</li>`).join("")}</ul>`;
+  $("notes-body").innerHTML = notes ? `
+    <div class="notes-say"><h3>Say</h3>${list(notes.say)}</div>
+    ${notes.do?.length ? `<div class="notes-do"><h3>Do</h3>${list(notes.do)}</div>` : ""}`
+    : `<p class="note">No notes for this frame.</p>`;
+}
+
+function tickTimer() {
+  const seconds = Math.floor((Date.now() - state.notes.startedAt) / 1000);
+  $("notes-timer").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function resetTimer() {
+  state.notes.startedAt = Date.now();
+  tickTimer();
+}
+
+function setNotes(open) {
+  state.notes.open = open;
+  $("notes").hidden = !open;
+  $("notes-toggle").setAttribute("aria-pressed", String(open));
+  try { localStorage.setItem(NOTES_KEY, open ? "on" : "off"); } catch { /* private mode */ }
+  clearInterval(state.notes.timer);
+  if (open) {
+    resetTimer();
+    state.notes.timer = setInterval(tickTimer, 1000);
+    renderNotes();
+  }
+}
+
+function notesWanted() {
+  if (new URLSearchParams(location.search).has("notes")) return true;
+  try { return localStorage.getItem(NOTES_KEY) === "on"; } catch { return false; }
 }
 
 function indexOfHash() {
@@ -604,8 +661,12 @@ async function main() {
     if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(state.index - 1); }
     if (event.key === "Home") show(0);
     if (event.key === "End") show(state.frames.length - 1);
+    if (event.key === "n" || event.key === "N") setNotes(!state.notes.open);
   });
   window.addEventListener("hashchange", () => show(indexOfHash()));
+  $("notes-toggle").addEventListener("click", () => setNotes(!state.notes.open));
+  $("notes-reset").addEventListener("click", resetTimer);
+  if (notesWanted()) setNotes(true);
   setUpOperator();
 }
 
