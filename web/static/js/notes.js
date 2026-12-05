@@ -40,7 +40,7 @@ export const NOTES = {
   },
   rename: {
     say: [
-      "December 1: Distribution ships loader v2, a tidy-up that renames freight_cost to freight_cost_usd.",
+      "December 1: Distribution ships loader v2. It renames freight_cost to freight_cost_usd.",
       "Their tests pass. Nobody tells Finance, because nothing Finance uses should depend on it.",
     ],
   },
@@ -65,14 +65,14 @@ export const NOTES = {
   whySilent: {
     say: [
       "Why nobody noticed: the old column is NULL for every new row, and SUM ignores NULL.",
-      "So the report didn't break. It became quietly wrong.",
+      "So the report didn't fail. It returned wrong numbers without an error.",
       "Three failures: a breaking change shipped, nothing tested it against its consumer, and nothing compared the report to an independent source.",
       "The new platform answers each of these.",
     ],
   },
   ownership: {
     say: [
-      "Each domain owns its own catalog. The platform team owns the paved road: catalogs, permissions, contracts, deployment.",
+      "Each domain owns its catalog. The platform team owns catalog creation, grants, contract checks, and CI/CD.",
       "Distribution publishes one view, shared.shipments_v1. That's the only thing Finance reads.",
     ],
   },
@@ -119,7 +119,7 @@ export const NOTES = {
       "Migration. The platform is rebuilt from the repository, not configured by hand.",
       "One admin step per workspace. Everything else runs from GitHub Actions as the platform service principal.",
       "Two clean rebuilds gave identical results, and the grant check after them found zero changes.",
-      "Honest note: the first clean rebuild failed, a chicken-and-egg in the gate. PR #24 fixed it.",
+      "The first clean rebuild failed: the gate ran Finance's query before Finance's tables existed. PR #24 fixed it.",
     ],
     do: [
       "Switch to the clean deploy.yml run tab. Open the step \"Check that ownership and grants match\". Expect: 10 catalogs and schemas, 0 changes needed.",
@@ -148,7 +148,7 @@ export const NOTES = {
     say: [
       "Same history, January to November, loaded into the new platform.",
       "Same November close as legacy: every month matches the reference.",
-      "So the migration changed the plumbing, not the numbers.",
+      "The migration changed the pipelines and permissions, not the numbers.",
     ],
   },
   "pr-breaking": {
@@ -165,7 +165,7 @@ export const NOTES = {
     say: [
       "The compatible version: rename the internal column, and the view projects it back to freight_cost.",
       "Finance's query ran on the candidate: 352 of 352 rows identical. It merged.",
-      "Distribution keeps the freedom to change its internals.",
+      "Distribution can still change its internal tables.",
     ],
     do: ["Optional: show pull request #12, merged with all four checks green."],
   },
@@ -179,7 +179,7 @@ export const NOTES = {
   "platform-2025-12-31": {
     say: [
       "December closes on the new platform. Every month matches the reference.",
-      "Same people, same change, different outcome.",
+      "The same change that broke the legacy report is blocked or absorbed here.",
     ],
   },
   genieHow: {
@@ -224,7 +224,7 @@ export const NOTES = {
   },
   recommendations: {
     say: [
-      "In production the model stays the same: domains own data, the platform owns the road.",
+      "In production the model stays the same: each domain owns its catalog; the platform team owns grants, contracts, and CI/CD.",
       "What changes: separate workspaces with approvals, groups from the identity provider, OIDC instead of a secret.",
       "Most important: scheduled reconciliation against an independent source. That would have caught the incident on day one.",
     ],

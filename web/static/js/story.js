@@ -50,7 +50,7 @@ const SLIDES = {
     act: "legacy",
     kicker: "Act 2 · Why nobody noticed",
     title: "Nothing failed, so nothing alerted",
-    lead: "The rename did not break the report. It made the report quietly wrong.",
+    lead: "The rename did not make the report fail. The report returned wrong numbers without an error.",
     points: [
       "Schema evolution added freight_cost_usd. The old freight_cost column is NULL for every new row.",
       "SUM ignores NULL. The report kept running and returned a plausible December margin.",
@@ -60,7 +60,7 @@ const SLIDES = {
   ownership: {
     act: "design",
     kicker: "New platform · Ownership",
-    title: "Domains own their data; the platform team owns the paved road",
+    title: "Each domain owns its catalog; the platform team owns grants, contracts, and CI/CD",
     lead: "Each domain has its own catalog. Finance reads only what Distribution publishes.",
     diagram: "platform",
     points: [
@@ -180,7 +180,7 @@ const SLIDES = {
     act: "closing",
     kicker: "Closing · In a full workspace",
     title: "What I would change for production",
-    lead: "The model stays the same: domains own their data, the platform owns the paved road.",
+    lead: "The model stays the same: each domain owns its catalog; the platform team owns grants, contracts, and CI/CD.",
     points: [
       "Separate workspaces for development, test, and production, with production deployments behind an approval.",
       "Groups from the identity provider through SCIM, and GitHub OIDC federation instead of a client secret (the current one expires on December 12, 2026).",
@@ -293,7 +293,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     date: RENAME_DATE,
     kicker: "Act 2 · Incident",
     title: "Distribution ships loader v2",
-    body: "A tidy-up release renames freight_cost to freight_cost_usd. Distribution's tests pass. Nobody tells Finance, because nothing Finance uses is supposed to depend on it.",
+    body: "Loader v2 renames freight_cost to freight_cost_usd. Distribution's tests pass. Nobody tells Finance, because nothing Finance uses is supposed to depend on it.",
   });
   for (const stop of stops.filter((s) => s.date > BASELINE_END)) {
     const discovery = stop.date === DISCOVERY_DATE;

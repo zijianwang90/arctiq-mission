@@ -99,7 +99,7 @@ The principal holds only what an administrator grants once with `scripts/bootstr
 
 ## Repository rules
 
-`main` accepts changes only through pull requests that pass the `python`, `javascript`, and `contract compatibility` checks, with no bypass; force pushes and deletion are blocked. The ruleset is versioned in [.github/rulesets/main.json](.github/rulesets/main.json) and applied with `gh api -X POST repos/<owner>/<repo>/rulesets --input .github/rulesets/main.json`. The contract job runs the base branch's copy of `check_contract.py`, so a pull request cannot weaken the check it is judged by. [CODEOWNERS](.github/CODEOWNERS) records who reviews the paved road and published interfaces.
+`main` accepts changes only through pull requests that pass the `python`, `javascript`, and `contract compatibility` checks, with no bypass; force pushes and deletion are blocked. The ruleset is versioned in [.github/rulesets/main.json](.github/rulesets/main.json) and applied with `gh api -X POST repos/<owner>/<repo>/rulesets --input .github/rulesets/main.json`. The contract job runs the base branch's copy of `check_contract.py`, so a pull request cannot weaken the check it is judged by. [CODEOWNERS](.github/CODEOWNERS) records who reviews platform code and published interfaces.
 
 ## Project documents
 
