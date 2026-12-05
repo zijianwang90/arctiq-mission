@@ -348,8 +348,10 @@ td.access { text-align: center; }
 
 /* Identities ------------------------------------------------------------- */
 .identities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 900px; margin: 8px 0 24px; }
-.identity-list { margin: 0; display: grid; gap: 4px; }
-.identity-list dt { font-weight: 600; margin-top: 10px; }
+.identities .card h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 2px; }
+.identities .card .sub { font-size: 0.9rem; margin: 0; padding-bottom: 12px; border-bottom: 2px solid var(--accent); }
+.identity-list { margin: 0; display: grid; gap: 2px; }
+.identity-list dt { font-weight: 600; font-size: 0.95rem; margin-top: 12px; }
 .identity-list dd { margin: 0; color: var(--text-secondary); }
 @media (max-width: 800px) { .identities { grid-template-columns: minmax(0, 1fr); } }
 
