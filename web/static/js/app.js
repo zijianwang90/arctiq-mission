@@ -89,6 +89,30 @@ const DIAGRAMS = {
     </div>`,
 };
 
+const IDENTITIES = {
+  servicePrincipals: [
+    ["Platform SP", "Creates catalogs, applies grants, runs the gate and publish. Deployed from GitHub Actions."],
+    ["Distribution SP", "Runs Distribution's pipeline."],
+    ["Finance SP", "Runs Finance's pipeline."],
+  ],
+  groups: [
+    ["Distribution engineers", "Build Distribution's data."],
+    ["Finance engineers", "Build Finance's data."],
+    ["Finance analysts", "Read Finance's reports and ask Genie."],
+  ],
+};
+
+function identitiesDiagram() {
+  const column = (title, sub, rows) => `
+    <div class="card"><h2>${title}</h2><p class="sub">${sub}</p>
+      <dl class="identity-list">${rows.map(([name, what]) =>
+        `<dt>${escape(name)}</dt><dd>${escape(what)}</dd>`).join("")}</dl></div>`;
+  return `<div class="identities">
+    ${column("Service principals", "Run jobs. Nobody signs in as them.", IDENTITIES.servicePrincipals)}
+    ${column("Groups", "For people.", IDENTITIES.groups)}
+  </div>`;
+}
+
 const PRINCIPAL_LABELS = {
   platform: ["Platform", "CI service principal"],
   distribution_deployer: ["Distribution", "deployer"],
@@ -237,7 +261,7 @@ function denialDiagram() {
     <p class="note">All eight probes matched grants.yaml in both rounds (<code>scripts/check_permissions.py --target ci --genie</code>).</p>`;
 }
 
-const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
+const DYNAMIC_DIAGRAMS = { identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
                            defects: defectsDiagram, denial: denialDiagram };
 
 function renderDiagram(name) {

@@ -69,6 +69,14 @@ const SLIDES = {
       "Finance: its own raw and silver data, the gold month-end margin model, and the Genie surface.",
     ],
   },
+  identities: {
+    act: "design",
+    kicker: "New platform · Identities",
+    title: "Who runs what",
+    lead: "People get access only through groups. Jobs run only as service principals.",
+    diagram: "identities",
+    points: [],
+  },
   flow: {
     act: "design",
     kicker: "New platform · Data flow",
@@ -301,7 +309,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"),
+  frames.push(slide("ownership"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"),
     slide("determinism"));
 
   const platformStops = platformFrames(platform, stops);

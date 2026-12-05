@@ -81,7 +81,7 @@ test("frame ids are unique so the URL can point at a frame", () => {
 
 test("the design act shows the permissions drawn from grants.yaml, then the two Finance roles", () => {
   const ids = buildFrames(TIMELINE).filter((f) => f.act === "design").map((f) => f.id);
-  assert.deepEqual(ids, ["ownership", "flow", "controls", "permissions", "roles", "determinism"]);
+  assert.deepEqual(ids, ["ownership", "identities", "flow", "controls", "permissions", "roles", "determinism"]);
   const frames = buildFrames(TIMELINE);
   assert.equal(frames.find((f) => f.id === "permissions").diagram, "permissions");
   assert.equal(frames.find((f) => f.id === "roles").diagram, "roles");
@@ -142,4 +142,10 @@ test("missing platform and Genie recordings become placeholders that name the co
   const missing = frames.filter((f) => f.kind === "missing").map((f) => f.body).join(" ");
   assert.match(missing, /record_legacy_timeline\.py/);
   assert.match(missing, /run_ai_eval\.py/);
+});
+
+test("the identities are introduced after ownership and before the data flow uses them", () => {
+  const ids = buildFrames(TIMELINE, EXTRAS).map((f) => f.id);
+  assert.deepEqual(ids.slice(ids.indexOf("ownership"), ids.indexOf("flow") + 1),
+    ["ownership", "identities", "flow"]);
 });

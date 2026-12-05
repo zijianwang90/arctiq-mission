@@ -76,6 +76,14 @@ export const NOTES = {
       "Distribution publishes one view, shared.shipments_v1. That's the only thing Finance reads.",
     ],
   },
+  identities: {
+    say: [
+      "Before the flow, the identities it uses.",
+      "Three service principals run the jobs: one for the platform, one per domain. Nobody signs in as them.",
+      "People are in three groups. They get access only through these groups, never one by one.",
+      "So every step in the next diagram runs as one of these.",
+    ],
+  },
   flow: {
     say: [
       "Left to right: files arrive, Distribution cleans, the gate tests, the view is published, Finance builds, analysts ask.",
