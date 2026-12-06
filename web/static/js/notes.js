@@ -249,6 +249,9 @@ export const NOTES = {
     say: [
       "Everything ran on Free Edition. The limits I hit, and the workaround for each.",
       "Biggest one: a single workspace, so dev and ci are separated by catalog prefix, not by workspace.",
+      "One limit is in the design, not Free Edition. The published view reads silver when it is queried. After a compatible rename merges, there are a few minutes between the pipeline renaming the silver column and the publish task replacing the view.",
+      "In that window Finance's query fails with an error. That is loud, not silent, and the report never shows a wrong number. The gate sees it too and skips only the report comparison; the pull request's gate already ran it.",
+      "To avoid the window, ship the rename as two pull requests: add the new column, then drop the old one. The full fix is to publish shipments_v1 as a table snapshot, so silver can change without touching what Finance reads.",
     ],
   },
   recommendations: {

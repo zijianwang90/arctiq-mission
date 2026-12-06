@@ -186,15 +186,16 @@ const SLIDES = {
   },
   limits: {
     act: "closing",
-    kicker: "Closing · Free Edition",
-    title: "What Free Edition allowed, and the workarounds",
-    lead: "Everything shown ran on Databricks Free Edition. These are the limits found on the way.",
+    kicker: "Closing · Limits",
+    title: "What Free Edition allowed, and what the design still leaves open",
+    lead: "Everything shown ran on Databricks Free Edition. These are the limits found on the way, and one in the design itself.",
     points: [
       "One workspace and one metastore: dev, ci, and the gate's candidates are separated by catalog prefix and schema, not by workspace.",
       "Catalogs must be created with SQL on default storage; the catalogs API without a storage root fails.",
       "Unity Catalog grants need account groups. They were created through the workspace's account proxy and assigned to the workspace.",
       "Only administrators can change a pipeline's owner, so domain pipelines run as their deployers through run_as while the platform principal deploys them.",
       "Serverless compute and one serverless SQL warehouse only.",
+      "In the design: shipments_v1 is a view over silver. After a compatible rename merges, the pipeline renames the silver column before the publish task replaces the view, so for a few minutes Finance's queries fail with an error, not a wrong number. Splitting the rename into two pull requests (add the new column, then drop the old one) avoids it; the full fix is to publish a table snapshot instead of a view.",
     ],
   },
   recommendations: {

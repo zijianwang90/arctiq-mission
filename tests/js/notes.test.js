@@ -73,3 +73,9 @@ test("the reference answer is introduced where it first appears and closes the t
   assert.match(said("stop-2025-11-30"), /not on Databricks/);
   assert.match(said("platform-2025-12-10"), /third failure/);
 });
+
+test("the limits notes answer whether Finance can query during a compatible rename", () => {
+  const say = notesFor(FRAMES.find((frame) => frame.id === "limits")).say.join(" ");
+  assert.match(say, /compatible rename/);
+  assert.match(say, /two pull requests/);
+});
