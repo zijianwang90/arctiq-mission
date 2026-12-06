@@ -323,7 +323,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("dataModel"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"));
+  frames.push(slide("ownership"), slide("dataModel"), slide("identities"), slide("permissions"), slide("roles"), slide("flow"), slide("controls"));
 
   const platformStops = platformFrames(platform, stops);
   const record = "uv run python scripts/record_legacy_timeline.py --profile <profile>";
