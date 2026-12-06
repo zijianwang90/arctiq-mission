@@ -7,7 +7,7 @@ export const NOTES = {
     say: [
       "I'm going to tell this as one business timeline at Kestrel Group.",
       "First the incident on today's setup, then the same change on the new platform.",
-      "Everything you'll see ran on Databricks Free Edition, with synthetic data.",
+      "Everything you'll see ran on Databricks Free Edition, with synthetic data generated from a fixed seed, so I know the right answer for every day of the timeline.",
     ],
     do: [
       "Check the top bar: \"Live · dev\" (or \"Replay\" if running read-only).",
@@ -34,7 +34,7 @@ export const NOTES = {
     say: [
       "The clock has run January to November on loader v1.",
       "November closes and the report matches the carrier invoices to the cent.",
-      "Left card is what Finance sees; the other card is the reference answer from the ground truth.",
+      "Left card is what Finance sees. The other card is the reference answer, computed by the generator in plain Python, not on Databricks, so it's an independent check.",
     ],
     do: ["Optional: open the ledger to show all eleven months matching."],
   },
@@ -99,11 +99,12 @@ export const NOTES = {
   },
   controls: {
     say: [
-      "A rename now has to get past four controls.",
-      "One: internal and public names are decoupled, so an internal rename changes nothing for Finance.",
-      "Two: published contracts are append-only, checked against main, even if the PR edits the contract.",
-      "Three: Finance's month-end query runs against the candidate view before publishing.",
-      "Four: publishing only runs after the gate passes. A breaking change needs a new version.",
+      "A rename now has to get past four controls, in this order.",
+      "One, explicit projection: the shared view names every public column instead of SELECT star. Silver renamed freight_cost to freight_cost_usd, and the view maps it back with an alias, so Finance still sees freight_cost. If someone forgets the alias, the view fails to build on Distribution's side, not in Finance's report.",
+      "Two, contract check: on every pull request, CI compares the contract with main. A published column can't be removed, renamed, retyped, or made nullable. Editing the contract in the same pull request doesn't help, and CI runs main's copy of the check.",
+      "Three, contract gate: it builds a candidate view and checks its columns and types against the contract, then unique keys and no nulls. Then it runs Finance's month-end query on the candidate and on the published view. One differing row fails it. That catches what a contract can't, like freight switched to cents under the same name.",
+      "The gate runs twice: on the pull request, and again in the daily job right before publishing.",
+      "Four, publish: a separate task that runs only if the gate passed. If it fails, nothing is replaced and Finance keeps the last version that passed. A real breaking change ships as shipments_v2, next to v1.",
     ],
   },
   permissions: {
@@ -123,10 +124,12 @@ export const NOTES = {
   },
   determinism: {
     say: [
-      "Every number here can be regenerated.",
-      "A seeded generator builds the ground truth, injects defects, and computes reference answers with no Databricks code.",
-      "That reference is what every report and every Genie answer is checked against.",
+      "Every number you've seen is checked against an answer I didn't compute on Databricks.",
+      "A seeded generator builds the true data first, injects the defects on purpose, and computes the right answers in plain Python.",
+      "The generated files are identical locally and on Databricks, byte for byte, so anyone can rerun it and get the same numbers.",
+      "The reference is cut at each timeline date, so a mid-month report is compared with a mid-month answer.",
     ],
+    do: ["Backup frame: show it only if asked how the data or the reference answers were produced."],
   },
   rebuild: {
     say: [
@@ -188,6 +191,7 @@ export const NOTES = {
       "December 10 again, the day legacy was found wrong.",
       "On the new platform December freight is there: 39,308 dollars, matching the invoices.",
       "Side by side, the legacy report is overstated by exactly that amount.",
+      "And this answers the third failure: the report is now compared with an independent reference every day, so a gap would show up the same day, not nine days later.",
     ],
   },
   "platform-2025-12-31": {

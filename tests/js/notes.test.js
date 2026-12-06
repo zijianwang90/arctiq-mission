@@ -45,3 +45,21 @@ test("a placeholder for a missing recording tells the presenter what to do", () 
   const placeholder = buildFrames({ stops: [] }).find((frame) => frame.kind === "missing");
   assert.ok(notesFor(placeholder).do.length);
 });
+
+test("the controls notes name each control on the slide, in order", async () => {
+  const { CONTROLS } = await import("../../web/static/js/flow.js");
+  const ordinals = ["One", "Two", "Three", "Four"];
+  assert.equal(CONTROLS.length, ordinals.length);
+  CONTROLS.forEach((control, index) => {
+    const opening = `${ordinals[index]}, ${control.title.toLowerCase()}:`;
+    assert.ok(NOTES.controls.say.some((line) => line.toLowerCase().startsWith(opening.toLowerCase())),
+      `no line opens with "${opening}"`);
+  });
+});
+
+test("the reference answer is introduced where it first appears and closes the third failure", () => {
+  const said = (id) => NOTES[id].say.join(" ");
+  assert.match(said("title"), /seed/);
+  assert.match(said("stop-2025-11-30"), /not on Databricks/);
+  assert.match(said("platform-2025-12-10"), /third failure/);
+});

@@ -204,8 +204,8 @@ const SLIDES = {
     ],
   },
   determinism: {
-    act: "design",
-    kicker: "New platform · Evidence you can rerun",
+    act: "closing",
+    kicker: "Backup · Evidence you can rerun",
     title: "Every number on these pages can be regenerated",
     lead: "A seeded generator builds the ground truth, injects documented defects, and computes reference answers without any Databricks code.",
     points: [
@@ -301,8 +301,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"),
-    slide("determinism"));
+  frames.push(slide("ownership"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"));
 
   const platformStops = platformFrames(platform, stops);
   const record = "uv run python scripts/record_legacy_timeline.py --profile <profile>";
@@ -326,5 +325,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
   }
 
   frames.push(slide("ai"), slide("limits"), slide("recommendations"), slide("evidence"));
+  // Backup: shown only if someone asks where the reference answers come from.
+  frames.push(slide("determinism"));
   return frames;
 }

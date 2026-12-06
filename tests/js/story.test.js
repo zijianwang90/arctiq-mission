@@ -81,7 +81,7 @@ test("frame ids are unique so the URL can point at a frame", () => {
 
 test("the design act shows the permissions drawn from grants.yaml, then the two Finance roles", () => {
   const ids = buildFrames(TIMELINE).filter((f) => f.act === "design").map((f) => f.id);
-  assert.deepEqual(ids, ["ownership", "identities", "flow", "controls", "permissions", "roles", "determinism"]);
+  assert.deepEqual(ids, ["ownership", "identities", "flow", "controls", "permissions", "roles"]);
   const frames = buildFrames(TIMELINE);
   assert.equal(frames.find((f) => f.id === "permissions").diagram, "permissions");
   assert.equal(frames.find((f) => f.id === "roles").diagram, "roles");
@@ -138,9 +138,9 @@ test("the questions act shows how answers are checked, the results, and the cont
   assert.equal(questions[1].results, GENIE.main);
 });
 
-test("the closing covers AI, Free Edition limits, recommendations, and the evidence", () => {
+test("the closing covers AI, Free Edition limits, recommendations, the evidence, then the backup", () => {
   const closing = buildFrames(TIMELINE, EXTRAS).filter((f) => f.act === "closing");
-  assert.deepEqual(closing.map((f) => f.id), ["ai", "limits", "recommendations", "evidence"]);
+  assert.deepEqual(closing.map((f) => f.id), ["ai", "limits", "recommendations", "evidence", "determinism"]);
 });
 
 test("missing platform and Genie recordings become placeholders that name the command", () => {
@@ -154,4 +154,10 @@ test("the identities are introduced after ownership and before the data flow use
   const ids = buildFrames(TIMELINE, EXTRAS).map((f) => f.id);
   assert.deepEqual(ids.slice(ids.indexOf("ownership"), ids.indexOf("flow") + 1),
     ["ownership", "identities", "flow"]);
+});
+
+test("how the numbers are regenerated is a backup frame after the closing evidence", () => {
+  const ids = buildFrames(TIMELINE).map((f) => f.id);
+  assert.deepEqual(ids.slice(-2), ["evidence", "determinism"]);
+  assert.match(buildFrames(TIMELINE).at(-1).kicker, /^Backup/);
 });
