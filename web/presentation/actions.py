@@ -10,6 +10,7 @@ start allows a single concurrent run.
 from __future__ import annotations
 
 import re
+import shlex
 import subprocess
 import threading
 import uuid
@@ -94,6 +95,32 @@ def build_command(name: str, params: dict[str, Any], *, target: str, profile: st
         command += [parameter.flag, parameter.check(str(value))]
     command += ["--target", target] + (["--profile", profile] if profile else [])
     return command
+
+
+# Commands the presenter runs in a visible terminal during the demo, by name.
+# They use the presenter's own CLI profiles, so they are fixed here rather
+# than built from the server's target and profile.
+TERMINAL_COMMANDS = {
+    "check_permissions": ("uv", "run", "python", "scripts/check_permissions.py",
+                          "--target", "ci", "--profile", "arctiq-finance"),
+}
+
+
+def terminal_command(name: str) -> list[str]:
+    """The macOS command that opens a Ghostty window running a named command.
+
+    A login shell puts uv on the PATH; after the command the window stays open
+    on a shell, so the output can be shown and the command run again.
+    """
+    if name not in TERMINAL_COMMANDS:
+        raise ActionError(f"Unknown terminal command {name!r}")
+    script = f"{shlex.join(TERMINAL_COMMANDS[name])}; exec /bin/zsh -l"
+    return ["open", "-na", "Ghostty", "--args", f"--working-directory={ROOT}",
+            "-e", "/bin/zsh", "-lc", script]
+
+
+def open_terminal(command: list[str]) -> None:
+    subprocess.run(command, check=True, capture_output=True, timeout=15)
 
 
 def run_subprocess(command: list[str]) -> tuple[int, str]:

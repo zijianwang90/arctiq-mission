@@ -12,6 +12,17 @@ export const ACTS = [
 ];
 
 const BASELINE_END = "2025-11-30";
+
+// Buttons on a slide: a link opens in a new tab; a terminal action asks the
+// local server to open the named command in Ghostty (live mode only).
+const GRANT_CHECK_STEP = {
+  label: "Open the grant check in the clean rebuild run",
+  href: "https://github.com/zijianwang90/arctiq-mission/actions/runs/46692731973/job/142804284118#step:6:1",
+};
+const PERMISSION_CHECK = {
+  label: "Run the permission check in Ghostty",
+  terminal: "check_permissions",
+};
 const RENAME_DATE = "2025-12-01";
 const DISCOVERY_DATE = "2025-12-10";
 
@@ -50,7 +61,7 @@ const SLIDES = {
     act: "legacy",
     kicker: "Act 2 · Why nobody noticed",
     title: "Nothing failed, so nothing alerted",
-    lead: "The rename did not break the report. It made the report quietly wrong.",
+    lead: "The rename did not make the report fail. The report returned wrong numbers without an error.",
     points: [
       "Schema evolution added freight_cost_usd. The old freight_cost column is NULL for every new row.",
       "SUM ignores NULL. The report kept running and returned a plausible December margin.",
@@ -60,20 +71,32 @@ const SLIDES = {
   ownership: {
     act: "design",
     kicker: "New platform · Ownership",
-    title: "Domains own their data; the platform team owns the paved road",
-    lead: "Each domain has its own catalog. Finance reads only what Distribution publishes.",
-    diagram: "platform",
-    points: [
-      "Central platform: catalogs, permissions, contract and release standards, deployment workflow.",
-      "Distribution: raw → silver → a published view, shared.shipments_v1.",
-      "Finance: its own raw and silver data, the gold month-end margin model, and the Genie surface.",
-    ],
+    title: "Two domain catalogs, one platform",
+    lead: "Finance reads only the view Distribution publishes.",
+    diagram: "ownership",
+    points: [],
+  },
+  dataModel: {
+    act: "design",
+    kicker: "New platform · Data model",
+    title: "One join crosses the boundary, through the published view",
+    lead: "Finance joins shipments_v1 to its own order lines on order_line_id. Everything else stays inside one domain.",
+    diagram: "dataModel",
+    points: [],
+  },
+  identities: {
+    act: "design",
+    kicker: "New platform · Identities",
+    title: "Who runs what",
+    lead: "People get access only through groups. Jobs run only as service principals.",
+    diagram: "identities",
+    points: [],
   },
   flow: {
     act: "design",
     kicker: "New platform · Data flow",
-    title: "From source files to a Finance answer, one owner per step",
-    lead: "Each step runs as its own identity. The platform's steps sit between the domains: nothing reaches Finance until the gate passes.",
+    title: "One day of data: December 10, 2025",
+    lead: "Every daily refresh runs these steps, each as one identity. Nothing reaches Finance until the gate passes.",
     diagram: "flow",
     points: [],
   },
@@ -82,12 +105,8 @@ const SLIDES = {
     kicker: "New platform · Preventing the incident",
     title: "A rename has to get past four controls",
     lead: "Each control answers one of the three failures.",
-    points: [
-      "Internal and public names are decoupled: shared.shipments_v1 is an explicit projection, so an internal rename changes nothing for Finance.",
-      "Published contracts are append-only, checked in CI against main, even when the contract file is edited in the same pull request.",
-      "The candidate view is built and Finance's month-end query runs against it before anything is published.",
-      "Publishing is a separate job that runs only after the gate passes; a breaking change needs a new version.",
-    ],
+    diagram: "controls",
+    points: [],
   },
   permissions: {
     act: "design",
@@ -120,6 +139,7 @@ const SLIDES = {
       "The first clean rebuild failed: the gate ran Finance's query before Finance had built its tables. Pull request #24 skips only that check on the very first publication.",
       "The administrator cannot read the ci catalogs: the platform principal owns them and grants the administrator nothing.",
     ],
+    actions: [GRANT_CHECK_STEP, PERMISSION_CHECK],
   },
   cleaning: {
     act: "migration",
@@ -138,6 +158,7 @@ const SLIDES = {
     lead: "Run by the Finance test user with its own login, not as an administrator, on December 1, 2026.",
     diagram: "denial",
     points: [],
+    actions: [PERMISSION_CHECK],
   },
   genieHow: {
     act: "questions",
@@ -180,7 +201,7 @@ const SLIDES = {
     act: "closing",
     kicker: "Closing · In a full workspace",
     title: "What I would change for production",
-    lead: "The model stays the same: domains own their data, the platform owns the paved road.",
+    lead: "The model stays the same: each domain owns its schemas; the platform owns the catalogs, grants, contract gate, and CI/CD.",
     points: [
       "Separate workspaces for development, test, and production, with production deployments behind an approval.",
       "Groups from the identity provider through SCIM, and GitHub OIDC federation instead of a client secret (the current one expires on December 12, 2026).",
@@ -204,8 +225,8 @@ const SLIDES = {
     ],
   },
   determinism: {
-    act: "design",
-    kicker: "New platform · Evidence you can rerun",
+    act: "closing",
+    kicker: "Backup · Evidence you can rerun",
     title: "Every number on these pages can be regenerated",
     lead: "A seeded generator builds the ground truth, injects documented defects, and computes reference answers without any Databricks code.",
     points: [
@@ -293,7 +314,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     date: RENAME_DATE,
     kicker: "Act 2 · Incident",
     title: "Distribution ships loader v2",
-    body: "A tidy-up release renames freight_cost to freight_cost_usd. Distribution's tests pass. Nobody tells Finance, because nothing Finance uses is supposed to depend on it.",
+    body: "Loader v2 renames freight_cost to freight_cost_usd. Distribution's tests pass. Nobody tells Finance, because nothing Finance uses is supposed to depend on it.",
   });
   for (const stop of stops.filter((s) => s.date > BASELINE_END)) {
     const discovery = stop.date === DISCOVERY_DATE;
@@ -301,8 +322,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"),
-    slide("determinism"));
+  frames.push(slide("ownership"), slide("dataModel"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"));
 
   const platformStops = platformFrames(platform, stops);
   const record = "uv run python scripts/record_legacy_timeline.py --profile <profile>";
@@ -326,5 +346,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
   }
 
   frames.push(slide("ai"), slide("limits"), slide("recommendations"), slide("evidence"));
+  // Backup: shown only if someone asks where the reference answers come from.
+  frames.push(slide("determinism"));
   return frames;
 }

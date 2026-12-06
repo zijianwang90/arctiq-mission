@@ -1,17 +1,20 @@
 // Wires the frames to the page: navigation, rendering, and operator actions.
 
 import { freightSeries, renderFreightChart } from "./chart.js";
-import { FLOW } from "./flow.js";
+import { CONTROLS, FLOW, OWNERSHIP } from "./flow.js";
 import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
-import { accessMatrix, readable } from "./permissions.js";
+import { MODEL } from "./model.js";
+import { notesFor } from "./notes.js";
+import { accessMatrix, domainOf, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
 const escape = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const state = { frames: [], index: 0, health: { read_only: true, target: "replay" }, grants: null };
+const state = { frames: [], index: 0, health: { read_only: true, target: "replay" }, grants: null,
+                notes: { open: false, startedAt: 0, timer: 0 } };
 
 // Data ---------------------------------------------------------------------
 
@@ -71,21 +74,66 @@ function renderPoints(points) {
 const DIAGRAMS = {
   legacy: `
     <div class="diagram legacy" role="img" aria-label="Distribution and Finance loaders both write to one shared schema; the month-end report reads it directly">
-      <div class="box"><strong>Distribution loader</strong><small>appends shipment events</small></div>
+      <div class="box dom dom-distribution"><strong>Distribution loader</strong><small>appends shipment events</small></div>
       <div class="arrow">writes →</div>
       <div class="box shared"><strong>kestrel_legacy.shared_db</strong><small>shipments · order_lines · products · warehouses</small></div>
       <div class="arrow">← writes</div>
-      <div class="box"><strong>Finance loader</strong><small>appends order lines</small></div>
-      <div class="box wide"><strong>month_end_report</strong><small>reads Distribution's shipments table directly</small></div>
-    </div>`,
-  platform: `
-    <div class="diagram platform" role="img" aria-label="Distribution publishes shared.shipments_v1; Finance reads only that view; the platform team provides catalogs, grants, contracts and deployment">
-      <div class="box"><strong>kestrel_distribution</strong><small>raw → silver → <code>shared.shipments_v1</code></small></div>
-      <div class="arrow">published view →</div>
-      <div class="box"><strong>kestrel_finance</strong><small>raw → silver → gold month-end margin</small></div>
-      <div class="box wide"><strong>Central platform</strong><small>catalogs and grants · contract checks · CI/CD · deterministic rebuild</small></div>
+      <div class="box dom dom-finance"><strong>Finance loader</strong><small>appends order lines</small></div>
+      <div class="box wide dom dom-finance"><strong>month_end_report</strong><small>Finance's report reads Distribution's shipments table directly</small></div>
     </div>`,
 };
+
+const OWNER_CLASS = { distribution_deployer: "distribution", finance_deployer: "finance", platform: "platform" };
+
+function ownershipDiagram() {
+  const chip = (s) => `<span class="own-chip ${OWNER_CLASS[s.owner]}${s.published ? " published" : ""}">
+    <code>${escape(s.schema)}</code>${s.note ? `<small>${escape(s.note)}</small>` : ""}</span>`;
+  const domain = (d) => `
+    <div class="own-domain">
+      <p class="own-head"><strong class="${d.label.toLowerCase()}">${escape(d.label)}</strong> <code>${escape(d.catalog)}</code></p>
+      <div class="own-chain">${d.schemas.map(chip).join('<span class="own-arrow" aria-hidden="true">→</span>')}</div>
+    </div>`;
+  const [distribution, finance] = OWNERSHIP.domains;
+  return `
+    <div class="ownership" role="img" aria-label="Two domain catalogs. Distribution owns raw and silver and publishes shared.shipments_v1, which the platform owns; Finance reads only that view and owns raw, silver, and gold. The platform owns both catalogs, grants, the contract gate, and CI/CD.">
+      ${domain(distribution)}
+      <div class="own-link"><span>reads only this</span>→</div>
+      ${domain(finance)}
+      <div class="own-platform"><strong>Platform</strong>${OWNERSHIP.platform.map((item) =>
+        `<span class="own-chip platform">${escape(item)}</span>`).join("")}</div>
+      <p class="own-legend">Owner in Unity Catalog:
+        <span class="own-key distribution">Distribution SP</span>
+        <span class="own-key finance">Finance SP</span>
+        <span class="own-key platform">Platform SP</span></p>
+    </div>`;
+}
+
+const IDENTITIES = {
+  servicePrincipals: [
+    ["platform", "Platform SP", "Creates catalogs, applies grants, runs the gate and publish. Deployed from GitHub Actions."],
+    ["distribution_deployer", "Distribution SP", "Runs Distribution's pipeline."],
+    ["finance_deployer", "Finance SP", "Runs Finance's pipeline."],
+  ],
+  groups: [
+    ["distribution_engineers", "Distribution engineers", "Build Distribution's data."],
+    ["finance_engineers", "Finance engineers", "Build Finance's data."],
+    ["finance_analysts", "Finance analysts", "Read Finance's reports and ask Genie."],
+  ],
+};
+
+// The colour classes for a principal: its domain, or the platform.
+const dom = (principal) => `dom dom-${domainOf(principal)}`;
+
+function identitiesDiagram() {
+  const column = (title, sub, rows) => `
+    <div class="card"><h2>${title}</h2><p class="sub">${sub}</p>
+      <dl class="identity-list">${rows.map(([key, name, what]) =>
+        `<dt class="${dom(key)} dom-dot">${escape(name)}</dt><dd>${escape(what)}</dd>`).join("")}</dl></div>`;
+  return `<div class="identities">
+    ${column("Service principals", "Run jobs. Nobody signs in as them.", IDENTITIES.servicePrincipals)}
+    ${column("Groups", "For people.", IDENTITIES.groups)}
+  </div>`;
+}
 
 const PRINCIPAL_LABELS = {
   platform: ["Platform", "CI service principal"],
@@ -113,7 +161,7 @@ const SCHEMA_NOTES = {
 function principalHeader(principal) {
   const [name, role] = PRINCIPAL_LABELS[principal.key] ?? [principal.name, principal.kind];
   const kind = principal.kind === "group" ? "group" : "service principal";
-  return `<th scope="col" title="${escape(principal.name)} (${kind})"><span>${escape(name)}</span><small>${escape(role)}</small></th>`;
+  return `<th scope="col" class="${dom(principal.key)} dom-top" title="${escape(principal.name)} (${kind})"><span>${escape(name)}</span><small>${escape(role)}</small></th>`;
 }
 
 function permissionsDiagram(model) {
@@ -151,7 +199,7 @@ function rolesDiagram(model) {
       const ok = allowed.has(name);
       return `<li class="${ok ? "status-good" : "status-muted"}"><span class="icon" aria-hidden="true">${ok ? "✓" : "✕"}</span> <code>${escape(name)}</code> <span class="visually-hidden">${ok ? "readable" : "denied"}</span></li>`;
     }).join("");
-    return `<div class="card role-card"><h2>${title}</h2><p class="sub">${purpose}</p>
+    return `<div class="card role-card"><h2 class="${dom(key)} dom-dot">${title}</h2><p class="sub">${purpose}</p>
       <p class="role-count">${allowed.size} of ${schemas.length} schemas readable</p><ul class="role-list">${items}</ul></div>`;
   };
   return `<div class="roles">
@@ -160,19 +208,44 @@ function rolesDiagram(model) {
   </div>`;
 }
 
+const FLOW_IDENTITIES = {
+  platform: "Platform SP",
+  distribution_deployer: "Distribution SP",
+  finance_deployer: "Finance SP",
+  finance_analysts: "Finance analysts",
+};
+
 function flowDiagram() {
-  const label = (key) => (PRINCIPAL_LABELS[key] ?? [key, ""]).join(" ");
+  const touches = (stage) => ["owns", "delivers", "reads"].map((access) => {
+    const schemas = stage.touches.filter((t) => t.access === access);
+    if (!schemas.length) return "";
+    return `<li><span class="access ${access}">${LEVELS[access]}</span>${schemas.map((t) =>
+      `<code>${escape(t.schema.replace("kestrel_", "")).replace(/[._]/g, "$&<wbr>")}</code>`).join("")}</li>`;
+  }).join("");
   const stages = FLOW.map((stage, index) => `
     <li class="flow-stage${stage.gate ? " gate" : ""}">
-      <p class="flow-step">Step ${index + 1}</p>
+      <p class="flow-step">${index + 1}</p>
       <h2>${escape(stage.title)}</h2>
       <p class="flow-what">${escape(stage.what)}</p>
-      <p class="flow-identity">Runs as <strong>${escape(label(stage.runsAs))}</strong></p>
-      <ul class="flow-touches">${stage.touches.map((t) => `
-        <li><span class="access ${t.access}">${LEVELS[t.access]}</span> <code>${escape(t.schema.replace("kestrel_", ""))}</code></li>`).join("")}
-      </ul>
+      <p class="flow-identity ${dom(stage.runsAs)}" title="Runs as">${escape(FLOW_IDENTITIES[stage.runsAs] ?? stage.runsAs)}</p>
+      <ul class="flow-touches">${touches(stage)}</ul>
     </li>`).join("");
   return `<ol class="flow" aria-label="Data flow from source files to Genie, with the identity that runs each step">${stages}</ol>`;
+}
+
+function controlsDiagram() {
+  const stages = CONTROLS.map((control, index) => `
+    <li class="flow-stage${control.gate ? " gate" : ""}">
+      <p class="flow-step">${index + 1} · ${escape(control.where)}</p>
+      <h2>${escape(control.title)}</h2>
+      <p class="flow-what">${escape(control.what)}</p>
+      <p class="control-stops"><span class="icon" aria-hidden="true">✕</span> Stops: ${escape(control.stops)}</p>
+    </li>`).join("");
+  return `<div class="controls-path">
+    <p class="controls-end">Rename in silver<br><code>freight_cost → freight_cost_usd</code></p>
+    <ol class="flow controls" aria-label="The four controls a rename passes before Finance sees it">${stages}</ol>
+    <p class="controls-end finance">Finance reads<br><code>shipments_v1</code>, unchanged</p>
+  </div>`;
 }
 
 // From data/generated/defects.csv with the default seed (20251231); the
@@ -193,7 +266,7 @@ function defectsDiagram() {
     <table class="defects">
       <thead><tr><th>Domain</th><th>Defect in the raw files</th><th class="num">Rows</th><th>Outcome in silver</th></tr></thead>
       <tbody>${DEFECTS.map(([domain, defect, rows, outcome]) => `
-        <tr><td>${domain}</td><td>${escape(defect)}</td><td class="num">${rows.toLocaleString("en-US")}</td><td>${escape(outcome)}</td></tr>`).join("")}
+        <tr><td class="${dom(domain.toLowerCase())} dom-dot">${domain}</td><td>${escape(defect)}</td><td class="num">${rows.toLocaleString("en-US")}</td><td>${escape(outcome)}</td></tr>`).join("")}
       </tbody>
       <tfoot><tr><th colspan="2">Injected defects</th><td class="num">${total.toLocaleString("en-US")}</td>
         <td><span class="status-good"><span class="icon" aria-hidden="true">✓</span></span> 56,337 shipments and 563 quarantined rows match the specification</td></tr></tfoot>
@@ -218,19 +291,59 @@ function denialDiagram() {
     <table class="denials" aria-label="Queries run as the Finance test user">
       <thead><tr><th>Test user's groups include</th><th>SELECT 1 FROM</th><th>Result</th></tr></thead>
       <tbody>${DENIAL_CHECKS.map(([group, object, result, error]) => `
-        <tr><td><code>${group}</code></td><td><code>${object}</code></td>
+        <tr><td class="${dom(group)} dom-dot"><code>${group}</code></td><td><code>${object}</code></td>
           <td class="${result === "allowed" ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${result === "allowed" ? "✓" : "✕"}</span> ${result === "allowed" ? "Allowed" : "Denied"}${error ? `<small>${escape(error)}</small>` : ""}</td></tr>`).join("")}
       </tbody>
     </table>
     <p class="note">All eight probes matched grants.yaml in both rounds (<code>scripts/check_permissions.py --target ci --genie</code>).</p>`;
 }
 
-const DYNAMIC_DIAGRAMS = { permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram,
+// The data model: tables by owner, their grain, and the joins between them.
+function modelDiagram() {
+  const joined = new Set(MODEL.joins.flatMap((j) => [j.from, j.to].map((s) => `${s.table}.${s.column}`)));
+  const card = (t) => `
+    <div class="model-table ${t.owner}">
+      <p class="model-name"><code>${escape(t.name.split(".").slice(1).join("."))}</code></p>
+      <p class="model-grain">one row per <code>${escape(t.grain)}</code></p>
+      <ul>${t.columns.map((c) => {
+        const cls = [c.role === "key" ? "key" : "", joined.has(`${t.name}.${c.name}`) ? "joined" : ""].join(" ").trim();
+        return `<li${cls ? ` class="${cls}"` : ""}><code>${escape(c.name)}</code></li>`;
+      }).join("")}</ul>
+      <small>${escape(t.note)}</small>
+    </div>`;
+  const group = (title, owner, prefix) => `
+    <div class="model-group"><p class="model-head ${owner}">${title}</p>
+      ${MODEL.tables.filter((t) => t.name.startsWith(prefix)).map(card).join("")}</div>`;
+  const rules = `
+    <div class="model-rules-box"><p class="model-head">Business rules</p>
+      <dl class="model-rules">${MODEL.rules.map(([term, rule]) => `<dt>${escape(term)}</dt><dd>${escape(rule)}</dd>`).join("")}</dl>
+      <small>Underlined columns are join keys. Joins are left joins that fail the update on a missing match.</small></div>`;
+  return `
+    <div class="model" role="img" aria-label="Data model. Distribution's silver shipments and warehouses feed the published view shipments_v1. Finance joins it to order lines on order_line_id, the only cross-domain join, then to products and customers, and builds the line-level margin table and the month-end report.">
+      ${group("Distribution · silver", "distribution", "distribution.silver.")}
+      <div class="model-group">${group("Published interface", "platform", "distribution.shared.")}${rules}</div>
+      ${group("Finance · silver", "finance", "finance.silver.")}
+      ${group("Finance · gold", "finance", "finance.gold.")}
+    </div>`;
+}
+
+const DYNAMIC_DIAGRAMS = { dataModel: modelDiagram, ownership: ownershipDiagram, identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram, controls: controlsDiagram,
                            defects: defectsDiagram, denial: denialDiagram };
 
 function renderDiagram(name) {
   if (!name) return "";
   return DYNAMIC_DIAGRAMS[name] ? DYNAMIC_DIAGRAMS[name](state.grants) : DIAGRAMS[name];
+}
+
+function renderActions(actions) {
+  // Terminal actions need the live server on this machine; a read-only copy shows links only.
+  const shown = (actions ?? []).filter((action) => action.href || !state.health.read_only);
+  if (!shown.length) return "";
+  const buttons = shown.map((action) => action.href
+    ? `<a class="slide-action" href="${escape(action.href)}" target="_blank" rel="noopener">${escape(action.label)} ↗</a>`
+    : `<button type="button" class="slide-action" data-terminal="${escape(action.terminal)}">${escape(action.label)}</button>`).join("");
+  return `<div class="slide-actions">${buttons}</div>
+    <p class="slide-action-status" aria-live="polite"></p>`;
 }
 
 function renderSlide(frame) {
@@ -242,6 +355,7 @@ function renderSlide(frame) {
       ${frame.lead ? `<p class="lead">${escape(frame.lead)}</p>` : ""}
       ${renderDiagram(frame.diagram)}
       ${renderPoints(frame.points)}
+      ${renderActions(frame.actions)}
       ${frame.upcoming ? `<span class="upcoming-badge">In progress</span>` : ""}
     </section>`;
 }
@@ -340,7 +454,7 @@ function renderStop(frame) {
       ${banner}
       <div class="stop-grid">
         <div class="card">
-          <h2>What Finance sees</h2>
+          <h2 class="dom dom-finance dom-dot">What Finance sees</h2>
           <p class="sub">Month-end report, ${monthName} to date</p>
           ${figuresTable(current.reported, silent ? ["freight", "gross_margin"] : [])}
           <p class="status-line status-good"><span class="icon" aria-hidden="true">✓</span> All loads succeeded · ${head.errors_raised} errors raised</p>
@@ -416,7 +530,7 @@ function renderPlatformStop(frame) {
       </div><span class="loader-tag">New platform</span></div>
       <div class="stop-grid">
         <div class="card">
-          <h2>What Finance sees</h2>
+          <h2 class="dom dom-finance dom-dot">What Finance sees</h2>
           <p class="sub">gold.month_end_margin, ${escape(current.month)} to date</p>
           ${figuresTable(current.reported, [])}
           <p class="status-line ${matches ? "status-good" : "status-critical"}"><span class="icon" aria-hidden="true">${matches ? "✓" : "✕"}</span> ${months} of ${stop.months.length} months match the reference</p>
@@ -503,7 +617,79 @@ function show(index, { focus = false } = {}) {
   $("prev").disabled = state.index === 0;
   $("next").disabled = state.index === state.frames.length - 1;
   history.replaceState(null, "", `#${frame.id}`);
+  renderNotes();
   if (focus) $("stage").focus();
+}
+
+// Speaker notes ------------------------------------------------------------
+
+const NOTES_KEY = "kestrel-notes";
+
+function frameLabel(frame) {
+  if (!frame) return "";
+  if (frame.title) return frame.title;
+  if (frame.stop) return `${frame.kind === "platformStop" ? "New platform" : "Legacy"} report, ${formatDate(frame.stop.date)}`;
+  if (frame.kind === "genie") return "Genie results";
+  if (frame.kind === "genieControl") return "Genie without guidance";
+  return frame.id;
+}
+
+function renderNotes() {
+  if (!state.notes.open) return;
+  const frame = state.frames[state.index];
+  const notes = notesFor(frame);
+  const next = state.frames[state.index + 1];
+  $("notes-next").textContent = next ? `Next: ${frameLabel(next)}` : "Last frame";
+  const list = (lines) => `<ul>${lines.map((line) => `<li>${escape(line)}</li>`).join("")}</ul>`;
+  $("notes-body").innerHTML = notes ? `
+    <div class="notes-say"><h3>Say</h3>${list(notes.say)}</div>
+    ${notes.do?.length ? `<div class="notes-do"><h3>Do</h3>${list(notes.do)}</div>` : ""}`
+    : `<p class="note">No notes for this frame.</p>`;
+}
+
+async function openTerminal(button) {
+  const status = $("stage").querySelector(".slide-action-status");
+  button.disabled = true;
+  status.textContent = "Opening Ghostty…";
+  try {
+    const response = await fetch(`api/terminal/${encodeURIComponent(button.dataset.terminal)}`,
+                                 { method: "POST" });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail ?? `HTTP ${response.status}`);
+    status.textContent = `Opened in Ghostty: ${body.command}`;
+  } catch (error) {
+    status.textContent = `Could not open Ghostty: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function tickTimer() {
+  const seconds = Math.floor((Date.now() - state.notes.startedAt) / 1000);
+  $("notes-timer").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function resetTimer() {
+  state.notes.startedAt = Date.now();
+  tickTimer();
+}
+
+function setNotes(open) {
+  state.notes.open = open;
+  $("notes").hidden = !open;
+  $("notes-toggle").setAttribute("aria-pressed", String(open));
+  try { localStorage.setItem(NOTES_KEY, open ? "on" : "off"); } catch { /* private mode */ }
+  clearInterval(state.notes.timer);
+  if (open) {
+    resetTimer();
+    state.notes.timer = setInterval(tickTimer, 1000);
+    renderNotes();
+  }
+}
+
+function notesWanted() {
+  if (new URLSearchParams(location.search).has("notes")) return true;
+  try { return localStorage.getItem(NOTES_KEY) === "on"; } catch { return false; }
 }
 
 function indexOfHash() {
@@ -604,8 +790,16 @@ async function main() {
     if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(state.index - 1); }
     if (event.key === "Home") show(0);
     if (event.key === "End") show(state.frames.length - 1);
+    if (event.key === "n" || event.key === "N") setNotes(!state.notes.open);
   });
   window.addEventListener("hashchange", () => show(indexOfHash()));
+  $("notes-toggle").addEventListener("click", () => setNotes(!state.notes.open));
+  $("notes-reset").addEventListener("click", resetTimer);
+  $("stage").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-terminal]");
+    if (button) openTerminal(button);
+  });
+  if (notesWanted()) setNotes(true);
   setUpOperator();
 }
 

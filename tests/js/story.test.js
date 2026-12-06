@@ -81,7 +81,7 @@ test("frame ids are unique so the URL can point at a frame", () => {
 
 test("the design act shows the permissions drawn from grants.yaml, then the two Finance roles", () => {
   const ids = buildFrames(TIMELINE).filter((f) => f.act === "design").map((f) => f.id);
-  assert.deepEqual(ids, ["ownership", "flow", "controls", "permissions", "roles", "determinism"]);
+  assert.deepEqual(ids, ["ownership", "dataModel", "identities", "flow", "controls", "permissions", "roles"]);
   const frames = buildFrames(TIMELINE);
   assert.equal(frames.find((f) => f.id === "permissions").diagram, "permissions");
   assert.equal(frames.find((f) => f.id === "roles").diagram, "roles");
@@ -92,6 +92,12 @@ test("the data flow follows ownership and is drawn as the flow diagram", () => {
   assert.equal(flow.diagram, "flow");
 });
 
+
+test("the controls are drawn as the path a rename takes, not as a list", () => {
+  const controls = buildFrames(TIMELINE).find((f) => f.id === "controls");
+  assert.equal(controls.diagram, "controls");
+  assert.deepEqual(controls.points, []);
+});
 
 test("with every recording, frames still follow the act order and have unique ids", () => {
   const frames = buildFrames(TIMELINE, EXTRAS);
@@ -132,9 +138,9 @@ test("the questions act shows how answers are checked, the results, and the cont
   assert.equal(questions[1].results, GENIE.main);
 });
 
-test("the closing covers AI, Free Edition limits, recommendations, and the evidence", () => {
+test("the closing covers AI, Free Edition limits, recommendations, the evidence, then the backup", () => {
   const closing = buildFrames(TIMELINE, EXTRAS).filter((f) => f.act === "closing");
-  assert.deepEqual(closing.map((f) => f.id), ["ai", "limits", "recommendations", "evidence"]);
+  assert.deepEqual(closing.map((f) => f.id), ["ai", "limits", "recommendations", "evidence", "determinism"]);
 });
 
 test("missing platform and Genie recordings become placeholders that name the command", () => {
@@ -142,4 +148,34 @@ test("missing platform and Genie recordings become placeholders that name the co
   const missing = frames.filter((f) => f.kind === "missing").map((f) => f.body).join(" ");
   assert.match(missing, /record_legacy_timeline\.py/);
   assert.match(missing, /run_ai_eval\.py/);
+});
+
+test("the identities are introduced after ownership and before the data flow uses them", () => {
+  const ids = buildFrames(TIMELINE, EXTRAS).map((f) => f.id);
+  assert.deepEqual(ids.slice(ids.indexOf("ownership"), ids.indexOf("flow") + 1),
+    ["ownership", "dataModel", "identities", "flow"]);
+});
+
+test("how the numbers are regenerated is a backup frame after the closing evidence", () => {
+  const ids = buildFrames(TIMELINE).map((f) => f.id);
+  assert.deepEqual(ids.slice(-2), ["evidence", "determinism"]);
+  assert.match(buildFrames(TIMELINE).at(-1).kicker, /^Backup/);
+});
+
+test("the migration slides link to the grant check and open the permission check", () => {
+  const frames = buildFrames(TIMELINE);
+  const actions = (id) => frames.find((f) => f.id === id).actions ?? [];
+  assert.ok(actions("rebuild").some((action) =>
+    /actions\/runs\/46692731973\/job\/142804284118#step:6:1$/.test(action.href)));
+  assert.ok(actions("rebuild").some((action) => action.terminal === "check_permissions"));
+  assert.ok(actions("denial").some((action) => action.terminal === "check_permissions"));
+  for (const action of [...actions("rebuild"), ...actions("denial")]) {
+    assert.ok(action.label.trim());
+    assert.ok(Boolean(action.href) !== Boolean(action.terminal), action.label);
+  }
+});
+
+test("buttons stay on the slides, not in the speaker notes", async () => {
+  const { NOTES } = await import("../../web/static/js/notes.js");
+  assert.deepEqual(Object.keys(NOTES).filter((id) => NOTES[id].actions), []);
 });

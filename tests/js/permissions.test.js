@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { accessLevel, accessMatrix, readable } from "../../web/static/js/permissions.js";
+import { accessLevel, accessMatrix, readable, domainOf } from "../../web/static/js/permissions.js";
 
 // A small model in the shape of /api/grants: one catalog the platform owns.
 const MODEL = {
@@ -56,4 +56,11 @@ test("readable lists the schemas a principal owns or reads", () => {
   assert.deepEqual(readable(MODEL, "engineers"), ["dist.shared"]);
   assert.deepEqual(readable(MODEL, "analysts"), []);
   assert.deepEqual(readable(MODEL, "dist_deployer"), ["dist.raw"]);
+});
+
+test("each principal takes its domain's colour; the platform's is its own", () => {
+  assert.deepEqual(
+    ["platform", "distribution_deployer", "distribution_engineers", "finance_deployer",
+     "finance_engineers", "finance_analysts"].map(domainOf),
+    ["platform", "distribution", "distribution", "finance", "finance", "finance"]);
 });

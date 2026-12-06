@@ -120,3 +120,39 @@ def test_platform_timeline_is_served(evidence, static):
 
 def test_genie_results_are_served(evidence, static):
     assert client(evidence, static).get("/api/genie").json() == {"main": None, "control": None}
+
+
+def test_page_files_are_revalidated_so_an_edit_shows_on_reload(evidence, static):
+    (static / "app.js").write_text("export {};")
+    app = client(evidence, static)
+    for path in ("/", "/app.js"):
+        assert app.get(path).headers["cache-control"] == "no-cache"
+
+
+def terminal_client(evidence: Path, static: Path, opened: list, read_only: bool = False):
+    runner = ActionRunner(target="dev", profile=None, python="python", executor=fake_executor)
+    return TestClient(create_app(evidence_dir=evidence, static_dir=static, runner=runner,
+                                 read_only=read_only, target="dev", terminal=opened.append))
+
+
+def test_a_named_command_opens_in_the_terminal(evidence, static):
+    opened: list = []
+    response = terminal_client(evidence, static, opened).post("/api/terminal/check_permissions")
+    assert response.status_code == 202
+    assert "check_permissions.py" in response.json()["command"]
+    assert len(opened) == 1 and opened[0][0] == "open"
+
+
+def test_an_unknown_terminal_command_is_rejected(evidence, static):
+    opened: list = []
+    response = terminal_client(evidence, static, opened).post("/api/terminal/anything")
+    assert response.status_code == 422
+    assert opened == []
+
+
+def test_a_read_only_page_opens_no_terminal(evidence, static):
+    opened: list = []
+    response = terminal_client(evidence, static, opened, read_only=True).post(
+        "/api/terminal/check_permissions")
+    assert response.status_code == 403
+    assert opened == []

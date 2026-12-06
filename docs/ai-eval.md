@@ -58,5 +58,5 @@ What this shows:
 ## Limits of this evidence
 
 - The questions match the instructions closely, so a full pass shows the definitions work. It does not show how Genie handles questions the instructions do not cover. The control run above measures what the instructions contribute for these 10 questions only.
-- The run used the administrator on `dev`. Running as the Finance test user on `ci` needs the grants from step 7.
+- The full evaluation ran as the administrator on `dev`. On `ci`, the Finance test user, signed in with its own profile, asked one question ("What was our total revenue in 2025?") and the answer matched the reference; the other nine were not repeated as that user.
 - Genie is not deterministic. Two runs per question all passed, which is a small sample.
