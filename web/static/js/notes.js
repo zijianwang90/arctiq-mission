@@ -90,10 +90,10 @@ export const NOTES = {
   },
   identities: {
     say: [
-      "Before the flow, the identities it uses.",
+      "Before the data flow: who runs it, and what each of them can touch.",
       "Three service principals run the jobs: one for the platform, one per domain. Nobody signs in as them.",
       "People are in three groups. They get access only through these groups, never one by one.",
-      "So every step in the next diagram runs as one of these.",
+      "Next, what each of these owns and reads. Then every step of the data flow runs as one of them.",
     ],
   },
   flow: {
@@ -131,6 +131,7 @@ export const NOTES = {
       "Access is only through groups. Neither group sees Distribution's internal tables.",
       "I checked this as the Finance test user, not as admin: 8 of 8 matched.",
       "One lesson: a new group membership took about 13 minutes to apply.",
+      "Now the data flow, run by these identities with exactly this access.",
     ],
   },
   determinism: {
