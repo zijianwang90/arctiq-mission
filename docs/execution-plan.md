@@ -173,13 +173,13 @@ docs/                          architecture, plans, runbook, AI log, diagrams
 
 ## Schedule
 
-Day 1 is largely complete. See the [workspace evidence](architecture.md#free-edition-workspace-checks).
+All steps are complete. See the [workspace evidence](architecture.md#free-edition-workspace-checks).
 
 The data path comes first because the contract gate, the report, and Genie all depend on it. Identities and final permissions come later: grants target groups and ownership is a variable, so moving objects to service principals later is a single `ALTER ... OWNER TO` per object.
 
 | Step | Work | Exit criterion | Status |
 | --- | --- | --- | --- |
-| 0 | Free Edition spike, GitHub repository, data model and business rules | Open checklist items below | Mostly done |
+| 0 | Free Edition spike, GitHub repository, data model and business rules | Open checklist items below | Done |
 | 1 | Generator with seed, defect records, checksums, and reference answers | Same seed gives identical files; tests pass | Done |
 | 2 | `catalog_prefix` variable, catalog, schema, and volume SQL, `deliver_sources` job, `scripts/rebuild.py`, `scripts/advance_clock.py`, `scripts/check_report.py`, run as the administrator on `dev` | Files land in the raw volumes; a repeat run changes nothing | Done on `dev` |
 | 2a | Legacy baseline: `kestrel_legacy.shared_db`, reset and rename scripts, legacy report query | Baseline report equals the reference answers; after the rename it runs without error and understates freight by the expected amount | Done on `dev` |
@@ -197,15 +197,15 @@ The append-only rule in `check_contract.py` is pure logic and can be written and
 
 Record each result, and any fallback, in the architecture notes.
 
-- [ ] Grant `CREATE CATALOG` to the platform service principal and create a catalog as that principal.
-- [ ] Create workspace groups and add the Finance test user to `finance_analysts`.
-- [ ] Create two more service principals and transfer catalog ownership to one of them.
-- [ ] Save output for the Finance test user's successful read of a shared view.
+- [x] Grant `CREATE CATALOG` to the platform service principal and create a catalog as that principal.
+- [x] Create groups and add the Finance test user to `finance_analysts`. Unity Catalog rejected workspace-local groups, so `bootstrap_admin.py` creates account groups.
+- [x] Create two more service principals and give each domain's schemas to its deployer. The platform principal keeps the catalogs; only administrators may change a pipeline's owner, so the pipelines use `run_as`.
+- [x] Save output for the Finance test user's successful read of a shared view (`check_permissions.py --target ci`, 8 of 8).
 - [x] Run a Lakeflow Declarative Pipeline with expectations on serverless compute. See [workspace evidence](architecture.md#free-edition-workspace-checks).
 - [x] Create a Genie space and call the Genie Conversation API.
-- [ ] Check compute quotas that could limit rehearsal.
+- [x] Check compute quotas that could limit rehearsal. No quota limit was hit in two clean rebuilds of `ci` or the 24-step timeline recording (1,352 seconds); quotas were not measured directly.
 
-Done so far: two custom catalogs (via SQL), schema, and volume; Finance test user denied on an internal schema; local CLI authentication; bundle deployment and serverless job from the CLI and from GitHub Actions as a non-admin service principal.
+Each result is recorded in the [workspace evidence](architecture.md#free-edition-workspace-checks).
 
 ## Risks and fallbacks
 
@@ -257,5 +257,5 @@ Raw shipment events are uploaded as one file per arrival day, so advancing the c
 2. Architecture: central platform versus domain ownership, identities, the sharing boundary, and the catalog layout.
 3. Data model and business rules, including the calls made where the brief was ambiguous.
 4. Live demo from the interactive page, following the [demo runbook](demo-runbook.md).
-5. Where AI helped and where it did not, drawn from `docs/ai-log.md` and the Genie evaluation.
+5. Where AI helped and where it did not: the problems only the real workspace revealed, recorded in the [workspace evidence](architecture.md#free-edition-workspace-checks), and the [Genie evaluation](ai-eval.md).
 6. Recommendations for a full workspace: account-level groups through SCIM, GitHub OIDC federation instead of client secrets, `CODEOWNERS` across teams, `shipments_v2`-style versioning, scheduled freshness and report checks with alerts, lineage in system tables for impact analysis, Lakehouse Monitoring, and Delta Sharing across workspaces.

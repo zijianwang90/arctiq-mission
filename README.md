@@ -14,7 +14,7 @@ The central data team has a ten-week backlog. Distribution manages warehouses, i
 
 ## Project status
 
-The Free Edition workspace passed the initial namespace and Finance permissions checks. A minimal serverless job has been deployed and run from both the local CLI and GitHub Actions. The data model, business rules, and release controls are decided in the [architecture notes](docs/architecture.md). Platform rebuild, domain workflows, and demo validation remain in the delivery plan. See the [workspace evidence](docs/architecture.md#free-edition-workspace-checks).
+All work packages are complete on Free Edition. GitHub Actions rebuilds the `ci` target from empty as the platform service principal, reconciles grants against `src/platform/grants.yaml` with zero changes on a repeat run, and runs each domain's pipeline as that domain's service principal. The Finance test user, signed in with its own profile, reads the published view and Finance's schemas and is denied Distribution's internal schemas. Both domains' silver tables match the cleaning specification row by row, and the month-end report matches the reference answers in all 384 cells. Pull request #13, a breaking rename of the published freight column, stays open and blocked by the workspace contract gate; #12, a compatible internal rename, merged with the report unchanged. Genie matched 20 of 20 evaluation answers, against 15 of 20 without its instructions. The [workspace evidence](docs/architecture.md#free-edition-workspace-checks) records each result, who ran it, and its limits.
 
 ## Generate the synthetic data
 
