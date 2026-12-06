@@ -58,13 +58,33 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .topbar {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   padding: 12px 24px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-1);
 }
-.brand { font-weight: 650; white-space: nowrap; }
-.brand span { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  padding-right: 20px;
+  border-right: 1px solid var(--border);
+}
+.brand span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 7px;
+  line-height: 1.3;
+}
 .acts { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; }
 .acts button {
   border: 0;

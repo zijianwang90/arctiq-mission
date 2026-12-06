@@ -215,7 +215,7 @@ Each result is recorded in the [workspace evidence](architecture.md#free-edition
 | Only one service principal is allowed | One deployer with domain ownership assigned to groups. Document that domain isolation then rests on group grants, not identities. |
 | Genie API unavailable | Record answers from the Genie UI in the same evaluation file. |
 | Serverless quota slows iteration | Keep data small; test the generator, contract check, and reference answers locally with pytest; save rehearsal outputs early. |
-| CI client secret expires on December 12, 2026 at 03:03 UTC | Rotate before the presentation if it falls after that date. |
+| CI client secret expires on March 6, 2027 at 15:18 UTC (rotated December 6, 2026) | Rotate with `databricks service-principal-secrets-proxy create` as administrator, update the repository secret, and delete the old secret after a deploy succeeds. |
 | Time overrun | Keep the rebuild, permissions, gate failure, and one verified Genie answer. Cut the remaining evaluation questions and the compatible-rename pull request first. |
 
 ## Interactive presentation

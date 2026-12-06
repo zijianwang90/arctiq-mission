@@ -179,3 +179,11 @@ test("buttons stay on the slides, not in the speaker notes", async () => {
   const { NOTES } = await import("../../web/static/js/notes.js");
   assert.deepEqual(Object.keys(NOTES).filter((id) => NOTES[id].actions), []);
 });
+
+test("the limits slide states the window after a compatible rename and how to avoid it", () => {
+  const limits = buildFrames(TIMELINE).find((f) => f.id === "limits");
+  const text = limits.points.join(" ");
+  assert.match(text, /shipments_v1 is a view/);
+  assert.match(text, /two pull requests/);
+  assert.match(text, /table/);
+});

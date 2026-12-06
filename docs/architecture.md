@@ -86,7 +86,7 @@ Free Edition allows more than one custom catalog, so the layout uses separate do
 
 ### Deployment identity
 
-The setup administrator provisioned the CI service principal through the workspace API and granted it `workspace-access`. The workspace service principal secrets API issued an OAuth client secret scoped to this identity. GitHub Actions stores it as an encrypted repository secret and uses OAuth machine-to-machine authentication. The initial secret expires on December 12, 2026 at 03:03 UTC. For a full workspace with account-level APIs, GitHub OIDC federation can replace the client secret.
+The setup administrator provisioned the CI service principal through the workspace API and granted it `workspace-access`. The workspace service principal secrets API issued an OAuth client secret scoped to this identity. GitHub Actions stores it as an encrypted repository secret and uses OAuth machine-to-machine authentication. The initial secret expired on December 12, 2026. On December 6, 2026, the administrator created a replacement with a 90-day lifetime, expiring March 6, 2027 at 15:18 UTC, stored it in `DATABRICKS_CLIENT_SECRET`, and deleted the old secret after deploy run 47666444401 on `main` succeeded with the new one. For a full workspace with account-level APIs, GitHub OIDC federation can replace the client secret.
 
 ## Questions answered during verification
 
