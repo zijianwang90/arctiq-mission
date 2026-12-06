@@ -100,7 +100,8 @@ export const NOTES = {
   controls: {
     say: [
       "A rename now has to get past four controls, in this order.",
-      "One, explicit projection: the shared view names every public column instead of SELECT star. Silver renamed freight_cost to freight_cost_usd, and the view maps it back with an alias, so Finance still sees freight_cost. If someone forgets the alias, the view fails to build on Distribution's side, not in Finance's report.",
+      "One, explicit projection: the shared view names every public column instead of SELECT star. Silver renamed freight_cost to freight_cost_usd, and the view maps it back with an alias, so Finance still sees freight_cost. Silver itself can use SELECT star; only the shared view is the interface.",
+      "If someone renames silver and forgets the view, the view still asks for freight_cost, which no longer exists. Databricks fails with UNRESOLVED_COLUMN. The gate builds the pull request's view before merge, so it fails there, on Distribution's side. Not as silent NULLs in Finance's report. With SELECT star, there'd be no error: the new name would just flow through to Finance.",
       "Two, contract check: on every pull request, CI compares the contract with main. A published column can't be removed, renamed, retyped, or made nullable. Editing the contract in the same pull request doesn't help, and CI runs main's copy of the check.",
       "Three, contract gate: it builds a candidate view and checks its columns and types against the contract, then unique keys and no nulls. Then it runs Finance's month-end query on the candidate and on the published view. One differing row fails it. That catches what a contract can't, like freight switched to cents under the same name.",
       "The gate runs twice: on the pull request, and again in the daily job right before publishing.",

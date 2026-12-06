@@ -57,6 +57,16 @@ test("the controls notes name each control on the slide, in order", async () => 
   });
 });
 
+test("the projection note says the gate catches a view left on the old column name", () => {
+  const said = NOTES.controls.say;
+  const one = said.findIndex((line) => line.startsWith("One, explicit projection:"));
+  const two = said.findIndex((line) => line.startsWith("Two,"));
+  const projection = said.slice(one, two).join(" ");
+  assert.match(projection, /UNRESOLVED_COLUMN/);
+  assert.match(projection, /gate builds the pull request's view/);
+  assert.match(projection, /With SELECT star, there'd be no error/);
+});
+
 test("the reference answer is introduced where it first appears and closes the third failure", () => {
   const said = (id) => NOTES[id].say.join(" ");
   assert.match(said("title"), /seed/);
