@@ -12,6 +12,17 @@ export const ACTS = [
 ];
 
 const BASELINE_END = "2025-11-30";
+
+// Buttons on a slide: a link opens in a new tab; a terminal action asks the
+// local server to open the named command in Ghostty (live mode only).
+const GRANT_CHECK_STEP = {
+  label: "Open the grant check in the clean rebuild run",
+  href: "https://github.com/zijianwang90/arctiq-mission/actions/runs/46692731973/job/142804284118#step:6:1",
+};
+const PERMISSION_CHECK = {
+  label: "Run the permission check in Ghostty",
+  terminal: "check_permissions",
+};
 const RENAME_DATE = "2025-12-01";
 const DISCOVERY_DATE = "2025-12-10";
 
@@ -120,6 +131,7 @@ const SLIDES = {
       "The first clean rebuild failed: the gate ran Finance's query before Finance had built its tables. Pull request #24 skips only that check on the very first publication.",
       "The administrator cannot read the ci catalogs: the platform principal owns them and grants the administrator nothing.",
     ],
+    actions: [GRANT_CHECK_STEP, PERMISSION_CHECK],
   },
   cleaning: {
     act: "migration",
@@ -138,6 +150,7 @@ const SLIDES = {
     lead: "Run by the Finance test user with its own login, not as an administrator, on December 1, 2026.",
     diagram: "denial",
     points: [],
+    actions: [PERMISSION_CHECK],
   },
   genieHow: {
     act: "questions",

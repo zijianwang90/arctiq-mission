@@ -109,6 +109,12 @@ h1 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.15; margin: 0 0 16p
 .lead { font-size: 1.2rem; color: var(--text-secondary); max-width: 60ch; margin: 0 0 24px; }
 .points { padding-left: 1.2em; max-width: 70ch; }
 .points li { margin: 10px 0; }
+.slide-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.slide-action { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer; }
+.slide-action:hover { border-color: var(--text-secondary); }
+.slide-action:disabled { opacity: 0.5; cursor: not-allowed; }
+.slide-action-status { margin: 8px 0 0; font-size: 0.9rem; color: var(--text-muted); }
+.slide-action-status:empty { display: none; }
 .slide.title-slide { padding-top: 10vh; }
 .slide.title-slide h1 { font-size: clamp(2.2rem, 4.5vw, 3.6rem); max-width: 22ch; }
 .upcoming-badge {
@@ -372,6 +378,7 @@ details.ledger summary { cursor: pointer; color: var(--text-secondary); }
 .notes-say li { font-size: 1.05rem; }
 .notes-do { border-left: 3px solid var(--text-primary); padding-left: 16px; }
 .notes-do li { color: var(--text-secondary); }
+
 .footer #notes-toggle[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
 @media (max-width: 800px) { .notes-body { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 

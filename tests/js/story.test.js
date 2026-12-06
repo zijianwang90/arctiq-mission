@@ -161,3 +161,21 @@ test("how the numbers are regenerated is a backup frame after the closing eviden
   assert.deepEqual(ids.slice(-2), ["evidence", "determinism"]);
   assert.match(buildFrames(TIMELINE).at(-1).kicker, /^Backup/);
 });
+
+test("the migration slides link to the grant check and open the permission check", () => {
+  const frames = buildFrames(TIMELINE);
+  const actions = (id) => frames.find((f) => f.id === id).actions ?? [];
+  assert.ok(actions("rebuild").some((action) =>
+    /actions\/runs\/46692731973\/job\/142804284118#step:6:1$/.test(action.href)));
+  assert.ok(actions("rebuild").some((action) => action.terminal === "check_permissions"));
+  assert.ok(actions("denial").some((action) => action.terminal === "check_permissions"));
+  for (const action of [...actions("rebuild"), ...actions("denial")]) {
+    assert.ok(action.label.trim());
+    assert.ok(Boolean(action.href) !== Boolean(action.terminal), action.label);
+  }
+});
+
+test("buttons stay on the slides, not in the speaker notes", async () => {
+  const { NOTES } = await import("../../web/static/js/notes.js");
+  assert.deepEqual(Object.keys(NOTES).filter((id) => NOTES[id].actions), []);
+});

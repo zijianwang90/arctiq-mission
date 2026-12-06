@@ -305,6 +305,17 @@ function renderDiagram(name) {
   return DYNAMIC_DIAGRAMS[name] ? DYNAMIC_DIAGRAMS[name](state.grants) : DIAGRAMS[name];
 }
 
+function renderActions(actions) {
+  // Terminal actions need the live server on this machine; a read-only copy shows links only.
+  const shown = (actions ?? []).filter((action) => action.href || !state.health.read_only);
+  if (!shown.length) return "";
+  const buttons = shown.map((action) => action.href
+    ? `<a class="slide-action" href="${escape(action.href)}" target="_blank" rel="noopener">${escape(action.label)} ↗</a>`
+    : `<button type="button" class="slide-action" data-terminal="${escape(action.terminal)}">${escape(action.label)}</button>`).join("");
+  return `<div class="slide-actions">${buttons}</div>
+    <p class="slide-action-status" aria-live="polite"></p>`;
+}
+
 function renderSlide(frame) {
   const titleSlide = frame.id === "title" ? " title-slide" : "";
   return `
@@ -314,6 +325,7 @@ function renderSlide(frame) {
       ${frame.lead ? `<p class="lead">${escape(frame.lead)}</p>` : ""}
       ${renderDiagram(frame.diagram)}
       ${renderPoints(frame.points)}
+      ${renderActions(frame.actions)}
       ${frame.upcoming ? `<span class="upcoming-badge">In progress</span>` : ""}
     </section>`;
 }
@@ -605,6 +617,23 @@ function renderNotes() {
     : `<p class="note">No notes for this frame.</p>`;
 }
 
+async function openTerminal(button) {
+  const status = $("stage").querySelector(".slide-action-status");
+  button.disabled = true;
+  status.textContent = "Opening Ghostty…";
+  try {
+    const response = await fetch(`api/terminal/${encodeURIComponent(button.dataset.terminal)}`,
+                                 { method: "POST" });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail ?? `HTTP ${response.status}`);
+    status.textContent = `Opened in Ghostty: ${body.command}`;
+  } catch (error) {
+    status.textContent = `Could not open Ghostty: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function tickTimer() {
   const seconds = Math.floor((Date.now() - state.notes.startedAt) / 1000);
   $("notes-timer").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -736,6 +765,10 @@ async function main() {
   window.addEventListener("hashchange", () => show(indexOfHash()));
   $("notes-toggle").addEventListener("click", () => setNotes(!state.notes.open));
   $("notes-reset").addEventListener("click", resetTimer);
+  $("stage").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-terminal]");
+    if (button) openTerminal(button);
+  });
   if (notesWanted()) setNotes(true);
   setUpOperator();
 }

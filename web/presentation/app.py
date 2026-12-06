@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import shlex
+import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from .actions import ActionBusy, ActionError, ActionRunner
+from .actions import (TERMINAL_COMMANDS, ActionBusy, ActionError, ActionRunner, open_terminal,
+                      terminal_command)
 from .genie import genie_results
 from .grants import access_model
 from .timeline import TimelineError, timeline
@@ -30,7 +34,8 @@ class RevalidatedFiles(StaticFiles):
 
 
 def create_app(*, evidence_dir: Path, static_dir: Path, runner: ActionRunner, read_only: bool,
-               target: str) -> FastAPI:
+               target: str,
+               terminal: Callable[[list[str]], None] = open_terminal) -> FastAPI:
     app = FastAPI(title="Kestrel presentation", docs_url=None, redoc_url=None)
 
     @app.get("/api/health")
@@ -71,6 +76,20 @@ def create_app(*, evidence_dir: Path, static_dir: Path, runner: ActionRunner, re
             return runner.status(run_id)
         except KeyError as error:
             raise HTTPException(404, f"No run {run_id!r}") from error
+
+    @app.post("/api/terminal/{name}", status_code=202)
+    def open_in_terminal(name: str) -> dict[str, str]:
+        if read_only:
+            raise HTTPException(403, "This copy of the page is read-only")
+        try:
+            command = terminal_command(name)
+        except ActionError as error:
+            raise HTTPException(422, str(error)) from error
+        try:
+            terminal(command)
+        except (OSError, subprocess.SubprocessError) as error:
+            raise HTTPException(500, f"Could not open Ghostty: {error}") from error
+        return {"command": shlex.join(TERMINAL_COMMANDS[name])}
 
     app.mount("/", RevalidatedFiles(directory=static_dir, html=True), name="static")
     return app
