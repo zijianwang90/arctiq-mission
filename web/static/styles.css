@@ -46,7 +46,7 @@ body {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
   background: var(--surface-0);
   color: var(--text-primary);
@@ -409,30 +409,89 @@ details.ledger summary { cursor: pointer; color: var(--text-secondary); }
   body { height: auto; }
 }
 
-/* Speaker notes ---------------------------------------------------------- */
-.notes {
-  max-height: 40vh;
-  overflow-y: auto;
-  padding: 12px clamp(24px, 6vw, 96px) 16px;
-  border-top: 1px solid var(--border);
+/* Speaker notes popup window --------------------------------------------- */
+.notes-page {
+  grid-template-rows: auto 1fr auto;
+  background: var(--surface-0);
+}
+.notes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
   background: var(--surface-1);
 }
-.notes[hidden] { display: none; }
-.notes-head { display: flex; align-items: baseline; gap: 16px; }
-.notes-head h2 { margin: 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
-.notes-next { flex: 1; min-width: 0; color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.notes-timer { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-.notes-head button { border: 1px solid var(--border); background: var(--surface-1); border-radius: 8px; padding: 2px 10px; font-size: 0.85rem; cursor: pointer; }
-.notes-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; }
-.notes-body h3 { margin: 12px 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
-.notes-body ul { margin: 0; padding-left: 1.2em; }
-.notes-body li { margin: 4px 0; line-height: 1.4; }
-.notes-say li { font-size: 1.05rem; }
-.notes-do { border-left: 3px solid var(--text-primary); padding-left: 16px; }
-.notes-do li { color: var(--text-secondary); }
+.notes-current { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.notes-position {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.notes-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.notes-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.notes-controls button {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.notes-controls button:disabled { opacity: 0.35; cursor: default; }
+.notes-timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 2px 0 6px;
+}
+.notes-body {
+  overflow-y: auto;
+  padding: 24px 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 32px;
+  align-content: start;
+}
+.notes-body:not(:has(.notes-do)) { grid-template-columns: minmax(0, 68ch); }
+.notes-body h2 {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.notes-body ul { margin: 0; padding-left: 1.25em; }
+.notes-body li { margin: 10px 0; line-height: 1.55; }
+.notes-say li { font-size: 1.12rem; }
+.notes-do { border-left: 3px solid var(--text-primary); padding-left: 18px; }
+.notes-do li { color: var(--text-secondary); font-size: 1rem; }
+.notes-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 0.88rem;
+}
+.notes-next { flex: 1; min-width: 0; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notes-foot .hint { color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
 
 .footer #notes-toggle[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
-@media (max-width: 800px) { .notes-body { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 640px) {
+  .notes-body { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 18px 20px; }
+  .notes-foot .hint { display: none; }
+}
 
 /* Permissions ------------------------------------------------------------- */
 .permissions-wrap { margin: 20px 0 8px; overflow-x: auto; }

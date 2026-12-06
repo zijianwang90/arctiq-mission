@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaker notes · Kestrel Group</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/notes-window.js"></script>
+</head>
+<body class="notes-page">
+  <header class="notes-bar">
+    <div class="notes-current">
+      <span id="notes-position" class="notes-position">—</span>
+      <h1 id="notes-title" class="notes-title">Speaker notes</h1>
+    </div>
+    <div class="notes-controls">
+      <button type="button" id="notes-prev" aria-label="Previous frame">←</button>
+      <button type="button" id="notes-next-btn" aria-label="Next frame">→</button>
+      <span id="notes-timer" class="notes-timer" title="Time since notes were opened">0:00</span>
+      <button type="button" id="notes-reset">Reset</button>
+    </div>
+  </header>
+
+  <main id="notes-body" class="notes-body" aria-live="polite">
+    <p class="note">Waiting for the presentation window…</p>
+  </main>
+
+  <footer class="notes-foot">
+    <span id="notes-next" class="notes-next"></span>
+    <span class="hint">← / → or Space to navigate slides</span>
+  </footer>
+</body>
+</html>

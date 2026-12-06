@@ -6,6 +6,7 @@ import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format
 import { modeLabel } from "./mode.js";
 import { MODEL } from "./model.js";
 import { notesFor } from "./notes.js";
+import { NOTES_CHANNEL, NOTES_STATE_KEY, buildNotesPayload } from "./notes-sync.js";
 import { accessMatrix, domainOf, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
 
@@ -14,7 +15,8 @@ const escape = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g,
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const state = { frames: [], index: 0, health: { read_only: true, target: "replay" }, grants: null,
-                notes: { open: false, startedAt: 0, timer: 0 } };
+                notesWin: null };
+const notesChannel = "BroadcastChannel" in window ? new BroadcastChannel(NOTES_CHANNEL) : null;
 
 // Data ---------------------------------------------------------------------
 
@@ -617,13 +619,11 @@ function show(index, { focus = false } = {}) {
   $("prev").disabled = state.index === 0;
   $("next").disabled = state.index === state.frames.length - 1;
   history.replaceState(null, "", `#${frame.id}`);
-  renderNotes();
+  syncNotes();
   if (focus) $("stage").focus();
 }
 
-// Speaker notes ------------------------------------------------------------
-
-const NOTES_KEY = "kestrel-notes";
+// Speaker notes (independent popup window) ---------------------------------
 
 function frameLabel(frame) {
   if (!frame) return "";
@@ -634,17 +634,58 @@ function frameLabel(frame) {
   return frame.id;
 }
 
-function renderNotes() {
-  if (!state.notes.open) return;
-  const frame = state.frames[state.index];
-  const notes = notesFor(frame);
-  const next = state.frames[state.index + 1];
-  $("notes-next").textContent = next ? `Next: ${frameLabel(next)}` : "Last frame";
-  const list = (lines) => `<ul>${lines.map((line) => `<li>${escape(line)}</li>`).join("")}</ul>`;
-  $("notes-body").innerHTML = notes ? `
-    <div class="notes-say"><h3>Say</h3>${list(notes.say)}</div>
-    ${notes.do?.length ? `<div class="notes-do"><h3>Do</h3>${list(notes.do)}</div>` : ""}`
-    : `<p class="note">No notes for this frame.</p>`;
+function syncNotes() {
+  if (!state.frames.length) return;
+  const payload = buildNotesPayload(state.frames, state.index, notesFor, frameLabel);
+  try { localStorage.setItem(NOTES_STATE_KEY, JSON.stringify(payload)); } catch { /* private mode */ }
+  if (notesChannel) notesChannel.postMessage(payload);
+}
+
+function setNotesButton(open) {
+  $("notes-toggle").setAttribute("aria-pressed", String(open));
+}
+
+function toggleNotesWindow() {
+  if (state.notesWin && !state.notesWin.closed) {
+    state.notesWin.close();
+    state.notesWin = null;
+    setNotesButton(false);
+    return;
+  }
+  syncNotes();
+  const win = window.open(
+    "notes.html",
+    "kestrel-speaker-notes",
+    "popup=yes,width=780,height=640,resizable=yes,scrollbars=yes",
+  );
+  if (!win) {
+    $("notes-toggle").title = "Popup blocked — allow popups for this site to open speaker notes";
+    setNotesButton(false);
+    return;
+  }
+  $("notes-toggle").title = "";
+  state.notesWin = win;
+  setNotesButton(true);
+  win.focus();
+}
+
+function setUpNotesChannel() {
+  if (!notesChannel) return;
+  notesChannel.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (!msg?.type) return;
+    if (msg.type === "ready") {
+      setNotesButton(true);
+      syncNotes();
+    } else if (msg.type === "closed") {
+      state.notesWin = null;
+      setNotesButton(false);
+    } else if (msg.type === "navigate") {
+      show(state.index + (msg.delta ?? 0));
+    } else if (msg.type === "goto") {
+      show(msg.index < 0 ? state.frames.length - 1 : msg.index);
+    }
+  });
 }
 
 async function openTerminal(button) {
@@ -662,34 +703,6 @@ async function openTerminal(button) {
   } finally {
     button.disabled = false;
   }
-}
-
-function tickTimer() {
-  const seconds = Math.floor((Date.now() - state.notes.startedAt) / 1000);
-  $("notes-timer").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-function resetTimer() {
-  state.notes.startedAt = Date.now();
-  tickTimer();
-}
-
-function setNotes(open) {
-  state.notes.open = open;
-  $("notes").hidden = !open;
-  $("notes-toggle").setAttribute("aria-pressed", String(open));
-  try { localStorage.setItem(NOTES_KEY, open ? "on" : "off"); } catch { /* private mode */ }
-  clearInterval(state.notes.timer);
-  if (open) {
-    resetTimer();
-    state.notes.timer = setInterval(tickTimer, 1000);
-    renderNotes();
-  }
-}
-
-function notesWanted() {
-  if (new URLSearchParams(location.search).has("notes")) return true;
-  try { return localStorage.getItem(NOTES_KEY) === "on"; } catch { return false; }
 }
 
 function indexOfHash() {
@@ -790,16 +803,15 @@ async function main() {
     if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(state.index - 1); }
     if (event.key === "Home") show(0);
     if (event.key === "End") show(state.frames.length - 1);
-    if (event.key === "n" || event.key === "N") setNotes(!state.notes.open);
+    if (event.key === "n" || event.key === "N") toggleNotesWindow();
   });
   window.addEventListener("hashchange", () => show(indexOfHash()));
-  $("notes-toggle").addEventListener("click", () => setNotes(!state.notes.open));
-  $("notes-reset").addEventListener("click", resetTimer);
+  $("notes-toggle").addEventListener("click", toggleNotesWindow);
   $("stage").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-terminal]");
     if (button) openTerminal(button);
   });
-  if (notesWanted()) setNotes(true);
+  setUpNotesChannel();
   setUpOperator();
 }
 

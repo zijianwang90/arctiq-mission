@@ -16,22 +16,12 @@
 
   <main id="stage" class="stage" tabindex="-1" aria-live="polite"></main>
 
-  <aside id="notes" class="notes" hidden aria-label="Speaker notes">
-    <div class="notes-head">
-      <h2>Speaker notes</h2>
-      <span id="notes-next" class="notes-next"></span>
-      <span id="notes-timer" class="notes-timer" title="Time since notes were opened">0:00</span>
-      <button type="button" id="notes-reset">Reset timer</button>
-    </div>
-    <div id="notes-body" class="notes-body"></div>
-  </aside>
-
   <footer class="footer">
     <button type="button" id="prev" aria-label="Previous frame">←</button>
     <span id="position" class="position"></span>
     <button type="button" id="next" aria-label="Next frame">→</button>
-    <span class="hint">Arrow keys or space to move · N for notes</span>
-    <button type="button" id="notes-toggle" aria-pressed="false" aria-controls="notes">Notes</button>
+    <span class="hint">Arrow keys or space to move · N for notes window</span>
+    <button type="button" id="notes-toggle" aria-pressed="false">Notes ↗</button>
     <button type="button" id="operator-toggle" class="operator-toggle" hidden>Operator</button>
   </footer>
 
