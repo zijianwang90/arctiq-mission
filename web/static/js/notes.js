@@ -78,6 +78,16 @@ export const NOTES = {
       "The platform owns that view, both catalogs, the grants, the contract gate, and CI/CD. So a domain can't change its interface or its access on its own.",
     ],
   },
+  dataModel: {
+    say: [
+      "The shared interface is one row per shipment line, keyed by shipment_line_id. Region comes from the shipping warehouse, so Finance has to use Distribution's data to report by region.",
+      "Finance joins it to its order lines on order_line_id. That is the only join across the two domains, and it goes through the published view, never Distribution's silver.",
+      "Revenue is quantity shipped times unit price, recognised on the UTC ship date. Cost is standard cost plus freight. One currency, USD.",
+      "Freight is generated per shipment line, so summing it after the join cannot double-count, and no allocation rule is needed.",
+      "The joins are left joins with expectations that fail the update if a shipment has no order line or product. An inner join would drop it silently: the same kind of error as the incident.",
+      "Two gold tables: one row per shipment line for Genie's detail questions, and the month-end report by month, region, and category.",
+    ],
+  },
   identities: {
     say: [
       "Before the flow, the identities it uses.",

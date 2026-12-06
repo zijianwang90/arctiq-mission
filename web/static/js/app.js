@@ -4,6 +4,7 @@ import { freightSeries, renderFreightChart } from "./chart.js";
 import { CONTROLS, FLOW, OWNERSHIP } from "./flow.js";
 import { formatDate, formatExpected, formatSignedUsd, formatUsd } from "./format.js";
 import { modeLabel } from "./mode.js";
+import { MODEL } from "./model.js";
 import { notesFor } from "./notes.js";
 import { accessMatrix, domainOf, readable } from "./permissions.js";
 import { ACTS, buildFrames } from "./story.js";
@@ -297,7 +298,36 @@ function denialDiagram() {
     <p class="note">All eight probes matched grants.yaml in both rounds (<code>scripts/check_permissions.py --target ci --genie</code>).</p>`;
 }
 
-const DYNAMIC_DIAGRAMS = { ownership: ownershipDiagram, identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram, controls: controlsDiagram,
+// The data model: tables by owner, their grain, and the joins between them.
+function modelDiagram() {
+  const joined = new Set(MODEL.joins.flatMap((j) => [j.from, j.to].map((s) => `${s.table}.${s.column}`)));
+  const card = (t) => `
+    <div class="model-table ${t.owner}">
+      <p class="model-name"><code>${escape(t.name.split(".").slice(1).join("."))}</code></p>
+      <p class="model-grain">one row per <code>${escape(t.grain)}</code></p>
+      <ul>${t.columns.map((c) => {
+        const cls = [c.role === "key" ? "key" : "", joined.has(`${t.name}.${c.name}`) ? "joined" : ""].join(" ").trim();
+        return `<li${cls ? ` class="${cls}"` : ""}><code>${escape(c.name)}</code></li>`;
+      }).join("")}</ul>
+      <small>${escape(t.note)}</small>
+    </div>`;
+  const group = (title, owner, prefix) => `
+    <div class="model-group"><p class="model-head ${owner}">${title}</p>
+      ${MODEL.tables.filter((t) => t.name.startsWith(prefix)).map(card).join("")}</div>`;
+  const rules = `
+    <div class="model-rules-box"><p class="model-head">Business rules</p>
+      <dl class="model-rules">${MODEL.rules.map(([term, rule]) => `<dt>${escape(term)}</dt><dd>${escape(rule)}</dd>`).join("")}</dl>
+      <small>Underlined columns are join keys. Joins are left joins that fail the update on a missing match.</small></div>`;
+  return `
+    <div class="model" role="img" aria-label="Data model. Distribution's silver shipments and warehouses feed the published view shipments_v1. Finance joins it to order lines on order_line_id, the only cross-domain join, then to products and customers, and builds the line-level margin table and the month-end report.">
+      ${group("Distribution · silver", "distribution", "distribution.silver.")}
+      <div class="model-group">${group("Published interface", "platform", "distribution.shared.")}${rules}</div>
+      ${group("Finance · silver", "finance", "finance.silver.")}
+      ${group("Finance · gold", "finance", "finance.gold.")}
+    </div>`;
+}
+
+const DYNAMIC_DIAGRAMS = { dataModel: modelDiagram, ownership: ownershipDiagram, identities: identitiesDiagram, permissions: permissionsDiagram, roles: rolesDiagram, flow: flowDiagram, controls: controlsDiagram,
                            defects: defectsDiagram, denial: denialDiagram };
 
 function renderDiagram(name) {

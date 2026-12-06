@@ -76,6 +76,14 @@ const SLIDES = {
     diagram: "ownership",
     points: [],
   },
+  dataModel: {
+    act: "design",
+    kicker: "New platform · Data model",
+    title: "One join crosses the boundary, through the published view",
+    lead: "Finance joins shipments_v1 to its own order lines on order_line_id. Everything else stays inside one domain.",
+    diagram: "dataModel",
+    points: [],
+  },
   identities: {
     act: "design",
     kicker: "New platform · Identities",
@@ -314,7 +322,7 @@ export function buildFrames(timeline, { platform, genie } = {}) {
     frames.push(stopFrame(stop, historyUntil(stop.date), { noticed, discovery }));
   }
   frames.push(slide("whySilent"));
-  frames.push(slide("ownership"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"));
+  frames.push(slide("ownership"), slide("dataModel"), slide("identities"), slide("flow"), slide("controls"), slide("permissions"), slide("roles"));
 
   const platformStops = platformFrames(platform, stops);
   const record = "uv run python scripts/record_legacy_timeline.py --profile <profile>";

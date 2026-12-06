@@ -187,6 +187,38 @@ th.dom-top span { color: var(--dom); }
 .own-key.finance { --c: var(--own-finance); }
 .own-key.platform { --c: var(--own-platform); }
 @media (max-width: 800px) { .ownership { grid-template-columns: minmax(0, 1fr); } .own-link { transform: rotate(90deg); } }
+/* Data model */
+.model {
+  --c: var(--platform);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  max-width: 1200px; margin: 16px 0 12px; align-items: start;
+}
+.model-group { display: grid; gap: 10px; }
+.model-head { margin: 0; font-weight: 650; font-size: 0.95rem; }
+.model-head.distribution { color: var(--distribution); }
+.model-head.finance { color: var(--finance); }
+.model-head.platform { color: var(--platform); }
+.model-table {
+  --c: var(--platform);
+  border: 2px solid var(--c); border-radius: 8px; padding: 10px 12px;
+  background: color-mix(in srgb, var(--c) 8%, var(--surface-1));
+}
+.model-table.distribution { --c: var(--distribution); }
+.model-table.finance { --c: var(--finance); }
+.model-table.platform { box-shadow: 0 0 0 4px color-mix(in srgb, var(--platform) 18%, transparent); }
+.model-name { margin: 0; font-weight: 650; }
+.model-grain { margin: 2px 0 6px; color: var(--text-secondary); font-size: 0.8rem; }
+.model-table ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.82rem; }
+.model-table li.key code { font-weight: 700; }
+.model-table li.key::after { content: " key"; color: var(--text-muted); font-size: 0.72rem; }
+.model-table li.joined code { text-decoration: underline 2px var(--c); text-underline-offset: 3px; }
+.model-table small { color: var(--text-muted); font-size: 0.75rem; }
+.model-rules-box { display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); }
+.model-rules-box small { color: var(--text-muted); font-size: 0.75rem; }
+.model-rules { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; font-size: 0.8rem; }
+.model-rules dt { font-weight: 650; }
+.model-rules dd { margin: 0; color: var(--text-secondary); }
+@media (max-width: 900px) { .model { grid-template-columns: minmax(0, 1fr); } }
 .box {
   border: 1px solid var(--border);
   background: var(--surface-1);
